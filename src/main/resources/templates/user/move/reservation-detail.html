@@ -7,7 +7,8 @@
 <!--/* SCR 예약 상세 (G-F01~F04)
   G-F01 (기본) · G-F02 ?payment=open(결제 금액 펼침) · G-F03 ?edit=true(요청사항 수정) · G-F04 ?cancel=open(예약 취소 확인)
   model: reservation (ReservationView). 요청사항 저장 POST /reservations/{id}/memo · 취소 POST /reservations/{id}/cancel (move.js)
-  예약 확정(01)이 아니면(이사 완료·취소) 수정·취소 버튼 숨김
+  예약 확정(01)이 아니면(이사 완료·취소) 수정·취소 버튼 숨김. cancellable 은 record 의 일반 메서드라 ()를 붙여 부른다
+  (괄호 없이 r.cancellable 로 쓰면 값을 못 찾아 버튼이 늘 숨겨졌음 — 12-01 수정)
 */-->
 <head th:replace="~{fragments/user-layout :: head(title='예약 상세', links=~{::link})}">
   <link rel="stylesheet" th:href="@{/css/user/move.css}">
@@ -58,7 +59,7 @@
       <div class="reservation-request-section">
         <div class="reservation-section-head">
           <strong>요청사항</strong>
-          <div class="action" role="button" tabindex="0" data-request-edit="#requestCard" th:if="${r.cancellable}"
+          <div class="action" role="button" tabindex="0" data-request-edit="#requestCard" th:if="${r.cancellable()}"
                th:attr="data-memo-url=${live} ? @{/reservations/{id}/memo(id=${r.id})} : null" th:text="${editing} ? '저장' : '수정'">수정</div>
         </div>
         <p id="requestCard" spellcheck="false" class="reservation-request-card" th:classappend="${editing} ? 'editing'" aria-label="요청사항" th:text="${r.memo}">냉장고는 전날 비워둘게요. 도착지 주차는 지하 2층에 가능합니다.</p>
@@ -66,7 +67,7 @@
 
       <div class="reservation-detail-actions">
         <a class="action reservation-contact-button" th:href="@{/chat}">업체에 문의하기</a>
-        <div class="reservation-secondary-actions" th:if="${r.cancellable}">
+        <div class="reservation-secondary-actions" th:if="${r.cancellable()}">
           <a class="action" th:href="@{/chat}">일정 변경</a>
           <span></span>
           <div class="action" role="button" tabindex="0" data-open="#cancelModal">예약 취소</div>
@@ -91,7 +92,7 @@
       <span id="rd-cancel-desc" th:text="${r.cancelDesc}">3월 18일 (수) 오전 10:00 일정이 사라져요</span>
       <div class="action rd-cancel-keep" role="button" tabindex="0" data-close>예약 유지하기</div>
       <a class="action rd-cancel-confirm" th:href="@{/move(tab='booking', state='none')}"
-         th:attr="data-reservation-cancel=${live and r.cancellable} ? @{/reservations/{id}/cancel(id=${r.id})} : null">예약 취소할게요</a>
+         th:attr="data-reservation-cancel=${live and r.cancellable()} ? @{/reservations/{id}/cancel(id=${r.id})} : null">예약 취소할게요</a>
     </div>
   </div>
 </div>

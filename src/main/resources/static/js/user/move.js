@@ -10,7 +10,7 @@
  *  data-countdown="초"        남은 시간 표시 (24시간 이상 N일 N시간, 미만 HH:MM:SS) + data-suffix 문구
  */
 (function () {
-  const DOC_WIDTH = 580, ZOOM_MIN = 100, ZOOM_MAX = 300;
+  const DOC_WIDTH = 700, ZOOM_MIN = 100, ZOOM_MAX = 300;
 
   function toast(message) {
     let el = document.querySelector('.save-toast');
@@ -34,7 +34,18 @@
     const padTop = () => parseFloat(getComputedStyle(body).paddingTop) || 0;
     let zoom = ZOOM_MIN;
 
-    const scale = (z) => (body.clientWidth / DOC_WIDTH) * (z / 100);
+    // 100% = 종이 한 장이 상하좌우 같은 여백으로 화면 안에 통째로 들어오는 크기 (아래 '확인' 버튼 영역 제외)
+    const GAP = 20;
+    const footer = sheet.querySelector('.ed-doc-footer');
+    const hintEl = sheet.querySelector('.ed-doc-hint');
+    const reserve = () => (footer ? footer.offsetHeight : 0) + (hintEl && !sheet.classList.contains('is-zoomed') ? hintEl.offsetHeight + 12 : 0);
+    const docH = () => DOC_WIDTH * 1.414;
+    const fit = () => {
+      const availW = body.clientWidth - GAP * 2;
+      const availH = body.clientHeight - reserve() - GAP * 2;
+      return Math.max(0.1, Math.min(availW / DOC_WIDTH, availH / docH()));
+    };
+    const scale = (z) => fit() * (z / 100);
 
     // 확대 기준점(fx, fy: body 기준 좌표)이 화면에서 제자리에 있도록 스크롤 보정
     function setZoom(next, fx, fy) {
@@ -51,6 +62,7 @@
     }
 
     function render() {
+      if (footer) { body.style.setProperty('--doc-footer-h', reserve() + 'px'); if (hintEl) hintEl.style.bottom = (footer.offsetHeight + 6) + 'px'; }
       doc.style.setProperty('--quote-zoom', scale(zoom).toFixed(4));
       const zoomed = Math.round(zoom) !== ZOOM_MIN;
       pill.hidden = !zoomed;

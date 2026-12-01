@@ -667,7 +667,7 @@
       next.disabled = true;
       const result = await postJson('/quote', payload());
       submitting = false;
-      if (result.ok && result.redirect) { location.href = result.redirect; return; }
+      if (result.ok && result.redirect) { location.replace(result.redirect); return; }   // 제출한 작성 화면은 브라우저 기록에서도 뺀다
       next.disabled = false;
       alert(result.message || '견적 요청을 보내지 못했어요. 다시 시도해 주세요.');
       return;
@@ -677,10 +677,8 @@
   $('[data-q-back]', root).addEventListener('click', (e) => {
     if (state.step > 1) { e.preventDefault(); go(state.step - 1); return; }
     stopVoice();
-    // 1단계: 같은 사이트에서 들어왔으면 이전 화면으로, 아니면 링크(홈)로 이동
-    let sameOrigin = false;
-    try { sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) { /* 무시 */ }
-    if (sameOrigin && history.length > 1) { e.preventDefault(); history.back(); }
+    // 1단계: 들어온 화면으로 (js/nav.js). 기록이 없으면 링크(홈)로 이동
+    if (window.CodeMoveNav) { e.preventDefault(); CodeMoveNav.back(e.currentTarget.getAttribute('href')); }
   });
 
   /* ── 쉬운 모드 음성 안내 (Web Speech API) ── */

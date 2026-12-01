@@ -360,7 +360,7 @@
         } catch (_) {
           result = { ok: false };
         }
-        if (result.ok && result.redirect) { location.href = result.redirect; return; }
+        if (result.ok && result.redirect) { location.replace(result.redirect); return; }   // 제출한 후기 작성 화면은 브라우저 기록에서도 뺀다
         toast(result.message || '잠시 후 다시 시도해 주세요.');
         updateSubmit();
         return;
