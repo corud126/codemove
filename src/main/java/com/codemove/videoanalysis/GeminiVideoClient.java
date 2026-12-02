@@ -31,6 +31,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
+@org.springframework.boot.context.properties.EnableConfigurationProperties(VideoAnalysisProperties.class)
 public class GeminiVideoClient {
 
 	/** 요청 전체 20MB 한도 안에서 base64(약 1.33배) · 프롬프트를 고려한 인라인 기준 */
@@ -100,6 +101,12 @@ public class GeminiVideoClient {
 	 * fps: 영상을 초당 몇 장으로 볼지 (비우면 Gemini 기본 1장, 높이면 빠르게 지나간 물건을 덜 놓치지만 영상 토큰이 늘어남)
 	 */
 	public Response analyze(Path video, String mimeType, String prompt, String model, Double fps, boolean useFallback) {
+		return analyze(video, mimeType, prompt, model, fps, useFallback, AnalysisPrompt.responseSchema());
+	}
+
+	/** 응답 형식(responseSchema)을 직접 정하는 버전: 견적서 사진처럼 영상이 아닌 파일도 같은 방식으로 보낸다 (fps 는 null) */
+	public Response analyze(Path video, String mimeType, String prompt, String model, Double fps, boolean useFallback,
+			Map<String, Object> responseSchema) {
 		if (!config.enabled()) {
 			throw new GeminiException("NO_KEY", "Gemini API 키가 설정되지 않았어요.", 0);
 		}
@@ -135,7 +142,7 @@ public class GeminiVideoClient {
 			Map<String, Object> generation = new LinkedHashMap<>();
 			generation.put("temperature", 0);
 			generation.put("responseMimeType", "application/json");
-			generation.put("responseSchema", AnalysisPrompt.responseSchema());
+			generation.put("responseSchema", responseSchema);
 			if (!config.thinkingLevel().isEmpty()) {
 				generation.put("thinkingConfig", Map.of("thinkingLevel", config.thinkingLevel()));
 			}
