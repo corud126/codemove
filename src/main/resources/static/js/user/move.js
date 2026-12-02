@@ -221,15 +221,20 @@
     set('[data-pay-holder]', p.holder);
     set('[data-pay-amount]', p.amount);
     set('[data-pay-depositor]', p.depositor);
-    const copy = layer.querySelector('[data-pay-copy]');
-    copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(p.account); toast('계좌번호를 복사했어요'); } catch (_) { toast(p.account); }
-    };
-    // 확정된 견적 화면은 더 쓸 일이 없으므로 기록에서 빼고 예약 상세로
-    layer.querySelector('[data-pay-done]').onclick = (e) => { e.preventDefault(); location.replace(next); };
+    if (hasAccount) layer.querySelector('[data-pay-copy]').dataset.copy = p.account;
+    layer.dataset.next = next;
     window.CodeMove.open(layer);
     return true;
   }
+
+  // [예약 상세 보기]: 확정 뒤면 예약 상세로(확정한 견적 화면은 기록에서 뺌), ?pay=open 미리보기면 닫기만
+  document.querySelectorAll('[data-pay-done]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      const layer = el.closest('[data-layer]');
+      if (layer.dataset.next) location.replace(layer.dataset.next); else if (window.CodeMove) window.CodeMove.close(layer);
+    });
+  });
 
   // ── 견적 확정 → 예약 생성 ──
   document.querySelectorAll('[data-quote-confirm]').forEach((btn) => {

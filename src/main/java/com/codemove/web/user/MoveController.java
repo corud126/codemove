@@ -20,6 +20,7 @@ import com.codemove.domain.Reservation;
 import com.codemove.member.LoginMember;
 import com.codemove.quote.MyQuoteView;
 import com.codemove.quote.QuoteService;
+import com.codemove.quote.SheetView;
 import com.codemove.reservation.ReservationMapper;
 import com.codemove.reservation.ReservationService;
 import com.codemove.reservation.ReservationView;
@@ -90,7 +91,10 @@ public class MoveController {
 			return "redirect:/move?tab=estimate";
 		}
 		model.addAttribute("myQuote", quoteService.myQuoteView(detail, confirmedAt(detail.quote())));
-		model.addAttribute("sheetView", quoteService.sheetView(detail));
+		SheetView sheet = quoteService.sheetView(detail);
+		model.addAttribute("sheetView", sheet);
+		// 견적 확정 안내창(예약 확정 + 계약금 입금) 값. ?pay=open 이면 미리보기로 바로 연다
+		model.addAttribute("payGuide", paymentAccount.guide(sheet.deposit() + "원", member.name()));
 		return "user/move/estimate-detail";
 	}
 

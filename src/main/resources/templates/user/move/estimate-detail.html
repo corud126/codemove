@@ -220,8 +220,9 @@
     </div>
   </div>
 
-  <!--/* 견적 확정 후: 예약 확정 + 계약금 입금 안내 (move.js 가 확정 응답의 payment 로 채워 연다, [예약 상세 보기]로 이동) */-->
-  <div id="payGuide" class="rd-cancel-layer" data-layer hidden>
+  <!--/* 견적 확정 후: 예약 확정 + 계약금 입금 안내 (서버 값 payGuide, 확정하면 move.js 가 응답 값으로 다시 채워 연다 → [예약 상세 보기]). ?pay=open 미리보기 */-->
+  <div id="payGuide" class="rd-cancel-layer" data-layer th:hidden="${param.pay == null}"
+       th:with="hasAccount=${payGuide != null and payGuide['account'] != null}">
     <div class="rd-cancel-scrim"></div>
     <div class="rd-cancel-sheet pay-guide" role="dialog" aria-modal="true" aria-labelledby="pay-guide-title">
       <i class="rd-cancel-grabber" aria-hidden="true"></i>
@@ -235,12 +236,12 @@
       <strong id="pay-guide-title">예약이 확정되었어요</strong>
       <span>계약금을 입금해 주시면 확인 후 결제 완료로 알려드려요.</span>
       <dl class="pay-guide-info">
-        <div data-pay-account-row><dt>입금 계좌</dt><dd><b data-pay-account></b>
-          <span class="action pay-guide-copy" role="button" tabindex="0" data-pay-copy>복사</span></dd></div>
-        <div data-pay-account-row><dt>예금주</dt><dd data-pay-holder></dd></div>
-        <div><dt>입금 금액</dt><dd><b data-pay-amount></b></dd></div>
-        <div><dt>입금자명</dt><dd data-pay-depositor></dd></div>
-        <div class="pay-guide-none" data-pay-none hidden>입금 계좌는 채팅으로 안내해 드려요.</div>
+        <div data-pay-account-row th:hidden="${!hasAccount}"><dt>입금 계좌</dt><dd><b data-pay-account th:text="${hasAccount} ? |${payGuide['bank']} ${payGuide['account']}| : ''"></b>
+          <span class="action pay-guide-copy" role="button" tabindex="0" data-pay-copy th:attr="data-copy=${hasAccount} ? ${payGuide['account']} : null">복사</span></dd></div>
+        <div data-pay-account-row th:hidden="${!hasAccount}"><dt>예금주</dt><dd data-pay-holder th:text="${hasAccount} ? ${payGuide['holder']} : ''"></dd></div>
+        <div><dt>입금 금액</dt><dd><b data-pay-amount th:text="${payGuide != null} ? ${payGuide['amount']} : ''"></b></dd></div>
+        <div><dt>입금자명</dt><dd data-pay-depositor th:text="${payGuide != null} ? ${payGuide['depositor']} : ''"></dd></div>
+        <div class="pay-guide-none" data-pay-none th:hidden="${hasAccount}">입금 계좌는 채팅으로 안내해 드려요.</div>
       </dl>
       <a class="action rd-cancel-keep" href="#" data-pay-done>예약 상세 보기</a>
     </div>
