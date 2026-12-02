@@ -70,10 +70,24 @@ class AdminEstimateFlowTest {
 		mvc.perform(post("/quote").session(user).contentType(MediaType.APPLICATION_JSON).content("""
 				{"items":[{"name":"냉장고","size":"중형","count":1,"aiIndex":0,"review":false}],
 				 "house":"아파트","pack":"반포장","from":{"road":"서울 강남구 테헤란로 123","detail":""},
-				 "to":{"road":"서울 서초구 서초대로 456","detail":""},"date":null,"time":"오전"}
-				""")).andExpect(status().isOk());
+				 "to":{"road":"서울 서초구 서초대로 456","detail":""},"date":"%s","time":"오전"}
+				""".formatted(availableDate()))).andExpect(status().isOk());
 		return jdbc.queryForObject("SELECT Q.QUOTE_ID FROM TBL_QUOTE Q JOIN TBL_MOVE_REQUEST R ON R.REQUEST_ID = Q.REQUEST_ID WHERE R.MEMBER_ID = ?",
 				Long.class, memberId);
+	}
+
+	@Autowired
+	private com.codemove.schedule.AvailabilityService availabilityService;
+
+	/** 견적 요청에 쓸 예약 가능한 날 (이사 3일 전 마감보다 넉넉하게 10일 뒤부터) */
+	private String availableDate() {
+		for (int i = 10; i < 70; i++) {
+			java.time.LocalDate d = java.time.LocalDate.now().plusDays(i);
+			if (availabilityService.isAvailable(d)) {
+				return d.toString();
+			}
+		}
+		throw new IllegalStateException("예약 가능한 날이 없어요");
 	}
 
 	private static String sheet(String moveDate) {
@@ -99,9 +113,17 @@ class AdminEstimateFlowTest {
 				.andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("관리테스트")));
 		mvc.perform(get(url).session(admin)).andExpect(status().isOk());
 
-		// 날짜 미정 초안은 승인할 수 없다
+		// 작업일이 비어 있으면 승인할 수 없다 (견적 요청은 날짜가 필수라 관리자가 작업일을 지운 경우)
+		// (jdbc 로 바꾸면 같은 트랜잭션의 MyBatis 캐시가 옛 값을 돌려주므로 관리자 저장 요청으로 바꾼다)
+		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet(""))).andExpect(status().isOk());
 		mvc.perform(post(url + "/approve").session(admin)).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.message").value("작업일을 입력해야 승인할 수 있어요."));
+		// 고객이 이사 3일 전까지 확정할 수 있어야 해서, 그보다 가까운 작업일로는 승인하지 않는다
+		String tomorrow = java.time.LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("yy.MM.dd"));
+		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet(tomorrow + " 10:00")))
+				.andExpect(status().isOk());
+		mvc.perform(post(url + "/approve").session(admin)).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("고객은 이사 3일 전까지")));
 
 		// 잘못된 작업 시각
 		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet("26.12.20 09:00")))

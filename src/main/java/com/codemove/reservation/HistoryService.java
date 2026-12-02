@@ -37,12 +37,15 @@ public class HistoryService {
 	private final ReservationMapper reservationMapper;
 	private final ReservationService reservationService;
 	private final CodeService codeService;
+	/** 견적 확정 마감: 이사 N일 전 (만료 처리에 같이 씀) */
+	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:3}")
+	private int confirmDaysBefore;
 
 	/* ---------- 견적내역 ---------- */
 
 	@Transactional
 	public HistoryView.Estimates estimates(Long memberId) {
-		quoteMapper.expireOverdue();
+		quoteMapper.expireOverdue(confirmDaysBefore);
 		List<QuoteHistoryRow> rows = reservationMapper.selectQuoteHistory(memberId);
 		HistoryView.Arrived arrived = rows.stream().filter(q -> QuoteService.APPROVED.equals(q.getStatus())).findFirst()
 				.map(this::arrived).orElse(null);
@@ -120,7 +123,7 @@ public class HistoryService {
 
 	@Transactional
 	public Home home(Long memberId) {
-		quoteMapper.expireOverdue();
+		quoteMapper.expireOverdue(confirmDaysBefore);
 		List<String> quoteStatuses = reservationMapper.selectQuoteHistory(memberId).stream().map(QuoteHistoryRow::getStatus).toList();
 		if (quoteStatuses.contains(QuoteService.APPROVED)) {
 			return new Home("arrived", null);

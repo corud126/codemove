@@ -87,6 +87,8 @@ codemove:
     min-ton: 1
     deposit-rate: 0.1
     review-confidence: 70
+    # 고객 견적 확정 마감: 이사 N일 전까지 (견적 요청 달력 · 관리자 승인 · 견적 만료 · 고객 확정이 같이 따름, 인력 · 차량 · 포장 준비 기간)
+    confirm-days-before: 3
     pricing:
       base-fee: 150000
       per-ton: 100000

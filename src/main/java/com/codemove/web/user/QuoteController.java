@@ -63,6 +63,8 @@ public class QuoteController {
 		model.addAttribute("pickable", catalog.pickable());
 		model.addAttribute("catalog", catalog.forScript());
 		model.addAttribute("today", LocalDate.now().toString());
+		// 견적 요청 · 확정은 이사 N일 전까지 → 달력은 이 날짜부터 고를 수 있다
+		model.addAttribute("earliest", availabilityService.earliestMoveDate().toString());
 		model.addAttribute("maxVideoMb", videoLimits.maxVideoMb());
 		return "user/quote/index";
 	}

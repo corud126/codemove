@@ -140,16 +140,18 @@ class QuoteFlowTest {
 	}
 
 	@Test
-	void undecidedDateUsesRangeMiddle() throws Exception {
+	void undecidedDateShowsRangeButCannotRequest() throws Exception {
 		uploadAndAnalyze();
+		// 날짜 없이 예상 금액(범위)은 볼 수 있다
+		mvc.perform(post("/quote/estimate").session(session).contentType(MediaType.APPLICATION_JSON).content(form(null)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.min").isNumber()).andExpect(jsonPath("$.max").isNumber());
+		// 견적 요청은 날짜가 있어야 한다 (12-02: 날짜 미정 요청은 승인할 수 없어 관리자가 따로 연락해야 했음)
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON).content(form(null)))
-				.andExpect(status().isOk());
-		Map<String, Object> row = jdbc.queryForMap("SELECT R.MOVE_DATE, R.PREFER_TIME, R.AI_EST_MIN, R.AI_EST_MAX, Q.MOVING_COST "
-				+ "FROM TBL_MOVE_REQUEST R JOIN TBL_QUOTE Q ON Q.REQUEST_ID = R.REQUEST_ID WHERE R.MEMBER_ID = ?", memberId);
-		assertThat(row.get("MOVE_DATE")).isNull();
-		assertThat(row.get("PREFER_TIME")).isNull();
-		long mid = (((BigDecimal) row.get("AI_EST_MIN")).longValue() + ((BigDecimal) row.get("AI_EST_MAX")).longValue()) / 2;
-		assertThat(((BigDecimal) row.get("MOVING_COST")).longValue()).isEqualTo(Math.round(mid / 10000.0) * 10000);
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("견적을 요청하려면 이사 날짜를 골라 주세요."));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM TBL_MOVE_REQUEST WHERE MEMBER_ID = ?", Integer.class, memberId)).isZero();
+		// 이사 3일 전 안쪽 날짜도 요청할 수 없다 (확정 마감)
+		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON)
+				.content(form(LocalDate.now().plusDays(2).toString()))).andExpect(status().isBadRequest());
 	}
 
 	@Test

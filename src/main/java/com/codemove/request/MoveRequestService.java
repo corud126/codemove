@@ -97,9 +97,13 @@ public class MoveRequestService {
 		}
 		QuoteForm.Address from = checkAddress(form.from());
 		QuoteForm.Address to = checkAddress(form.to());
+		// 예상 금액은 날짜 없이도 볼 수 있지만(/quote/estimate), 견적 요청은 날짜가 있어야 한다 (12-02 결정: 날짜 미정 요청은 승인할 수 없어 관리자가 따로 연락해야 했음)
 		LocalDate date = parseDate(form.date());
-		String time = date == null ? null : codeService.codeOf("PREFER_TIME", form.time());
-		if (date != null && (time == null || !availabilityService.isAvailable(date))) {
+		if (date == null) {
+			throw new IllegalArgumentException("견적을 요청하려면 이사 날짜를 골라 주세요.");
+		}
+		String time = codeService.codeOf("PREFER_TIME", form.time());
+		if (time == null || !availabilityService.isAvailable(date)) {
 			throw new IllegalArgumentException("선택한 날짜는 예약할 수 없어요. 다른 날짜를 골라 주세요.");
 		}
 

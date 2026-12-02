@@ -380,3 +380,9 @@
 .rd-pay-notice > .pay-guide-info { margin-top: var(--space-8); }
 .easy-mode .pay-guide-info dt, .easy-mode .pay-guide-info dd { font-size: var(--font-16); }
 .easy-mode .pay-guide-info dd b { font-size: var(--font-17); }
+
+/* ── 만료된 견적: 확정 버튼 흐리게 + 이유 (확정 기간 = 확인 기간 · 이사 N일 전 마감) ── */
+.ed-confirm.action.is-disabled { background: var(--bg-disabled); color: var(--text-placeholder); cursor: default; pointer-events: none; }
+.ed-expired-note { margin: var(--space-8) 0 0; color: var(--text-tertiary); font-size: var(--font-13); text-align: center; word-break: keep-all; }
+.ed-expired-note a { color: var(--text-brand); font-family: "Pretendard:SemiBold"; text-decoration: underline; text-underline-offset: 2px; }
+.easy-mode .ed-expired-note { font-size: var(--font-16); }

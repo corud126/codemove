@@ -41,7 +41,8 @@ public interface QuoteMapper {
 	int approve(Quote quote);
 
 	/** 만료 시각이 지난 견적 승인 → 만료 */
-	int expireOverdue();
+	/** 승인 견적 중 만료 시각이 지났거나 확정 마감(이사 daysBefore 일 전)이 지난 것을 만료로 */
+	int expireOverdue(@org.apache.ibatis.annotations.Param("daysBefore") int daysBefore);
 
 	/** 회원의 견적 (최근 순) */
 	List<Quote> selectByMember(Long memberId);

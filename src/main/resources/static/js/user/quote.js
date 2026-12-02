@@ -19,6 +19,9 @@
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const TODAY = PREVIEW ? new Date(2026, 1, 16) // 캡처 기준일: 2026년 2월 16일 이후 선택 가능
     : (([y, m, d]) => new Date(y, m - 1, d))(root.dataset.today.split('-').map(Number));
+  // 고를 수 있는 가장 이른 이사일 (견적은 이사 N일 전까지 확정 → 서버가 오늘 + N일을 준다)
+  const EARLIEST = PREVIEW || !root.dataset.earliest ? null
+    : (([y, m, d]) => new Date(y, m - 1, d))(root.dataset.earliest.split('-').map(Number));
   const won = (n) => Number(n).toLocaleString('ko-KR');
 
   /* 서버 요청: 응답 JSON 에 ok(성공 여부)를 붙여 돌려준다 */
@@ -116,6 +119,8 @@
     $('[data-q-stepno]', root).textContent = `${state.step}/${TOTAL}`;
     const next = $('[data-q-next]', root);
     next.textContent = NEXT_LABELS[mode() === 'easy' ? 'easy' : 'standard'][state.step - 1];
+    // 날짜 미정으로 예상 금액을 본 뒤에는 요청 전에 날짜를 고르게 한다
+    if (state.step === TOTAL && (state.dateUnknown || !state.date)) next.textContent = '날짜 고르고 견적 요청';
     next.disabled = !canNext();
     next.classList.toggle('primary', canNext());
   }
@@ -592,8 +597,8 @@
         span.innerHTML = '<b class="q-day-num"></b><span class="q-day-mark"></span>'; // 앞뒤 달 날짜는 빈칸 (흐린 숫자 = 고를 수 없는 날 하나만 뜻하게)
         span.setAttribute('aria-hidden', 'true');
       } else {
-        // 당일 이사는 받지 않는다 (미리보기는 캡처대로 오늘부터 선택 가능)
-        const past = sameMonth(y, m, TODAY) && (PREVIEW ? d < TODAY.getDate() : d <= TODAY.getDate());
+        // 이사 N일 전까지 확정해야 해서 그 안쪽 날짜는 고를 수 없다 (미리보기는 캡처대로 오늘부터 선택 가능)
+        const past = EARLIEST ? new Date(y, m, d) < EARLIEST : sameMonth(y, m, TODAY) && (PREVIEW ? d < TODAY.getDate() : d <= TODAY.getDate());
         const ds = dayState(y, m, d);
         const blocked = past || !!ds.off || !!ds.wait;
         const picked = !blocked && state.date && state.date.y === y && state.date.m === m && state.date.d === d;
@@ -667,6 +672,8 @@
     if (!canNext() || submitting) return;
     if (state.step === TOTAL) {
       stopVoice();
+      // 날짜 미정이면 제출하지 않고 날짜 선택 단계로 (예상 금액은 날짜 없이 볼 수 있어도 요청에는 날짜가 필요)
+      if (!PREVIEW && (state.dateUnknown || !state.date)) { state.dateUnknown = false; go(5); return; }
       if (PREVIEW) { location.href = root.dataset.completeUrl || '/quote/complete'; return; }
       // 견적 요청 제출 (POST /quote) — 요청과 견적서 초안이 함께 저장된다
       submitting = true;

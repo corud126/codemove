@@ -126,11 +126,13 @@
 		   AND STATUS IN ('01', '04')
 	</update>
 
+	<!-- 만료: 만료 시각이 지났거나, 견적 요청 건의 확정 마감(이사 daysBefore 일 전)이 지난 승인 견적 (만료 시각이 규칙과 다르게 들어간 견적도 잡음) -->
 	<update id="expireOverdue">
 		UPDATE TBL_QUOTE
 		   SET STATUS = '04'
 		 WHERE STATUS = '02'
-		   AND EXPIRES_AT &lt; SYSDATE
+		   AND (EXPIRES_AT &lt; SYSDATE
+		        OR (SOURCE_TYPE = '01' AND WORK_DATE &lt; TRUNC(SYSDATE) + #{daysBefore}))
 	</update>
 
 	<select id="selectByMember" resultType="Quote">

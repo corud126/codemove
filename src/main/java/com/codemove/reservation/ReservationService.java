@@ -68,13 +68,13 @@ public class ReservationService {
 		if (updatedAt == null || !updatedAt.equals(q.getUpdatedAt())) {
 			throw new IllegalStateException("견적이 변경되었어요. 바뀐 견적을 확인한 뒤 다시 확정해 주세요.");
 		}
-		// 확정은 내일 이후 날짜만 (당일 · 지난 날짜는 마감과 다른 이유라 따로 안내)
+		// 확정은 이사 N일 전까지 (마감 · 휴무와 다른 이유라 따로 안내)
 		if (q.getWorkDate() == null) {
 			throw new IllegalStateException("이사 날짜가 정해지지 않아 확정할 수 없어요. 채팅 상담으로 날짜를 정해 주세요.");
 		}
-		if (!q.getWorkDate().isAfter(LocalDate.now())) {
-			throw new IllegalStateException("이사 날짜(" + q.getWorkDate().format(DateTimeFormatter.ofPattern("M월 d일"))
-					+ ")가 오늘이거나 지나서 확정할 수 없어요. 채팅 상담으로 날짜를 다시 정해 주세요.");
+		if (q.getWorkDate().isBefore(availabilityService.earliestMoveDate())) {
+			throw new IllegalStateException("견적은 이사 " + availabilityService.confirmDaysBefore() + "일 전까지 확정할 수 있어요. 이사 날짜("
+					+ q.getWorkDate().format(DateTimeFormatter.ofPattern("M월 d일")) + ")를 채팅 상담으로 다시 정해 주세요.");
 		}
 		// 설정 행을 잠그고 다시 세어 동시에 확정해도 하루 최대 예약을 넘지 않게 (AvailabilityService, ERD Q18)
 		if (!availabilityService.isAvailableForConfirm(q.getWorkDate())) {
@@ -221,7 +221,7 @@ public class ReservationService {
 				throw new IllegalArgumentException("예약일은 내일 이후 날짜로만 바꿀 수 있어요.");
 			}
 			// 설정 행을 잠그고 그날 확정 건수를 다시 센다 (동시에 확정·변경해도 하루 최대 예약을 넘지 않게, Q18)
-			if (!availabilityService.isAvailableForConfirm(moveDate)) {
+			if (!availabilityService.isAvailableForReschedule(moveDate)) {
 				throw new IllegalStateException("그날은 휴무일이거나 예약이 마감되었어요. 다른 날짜를 골라 주세요.");
 			}
 		}

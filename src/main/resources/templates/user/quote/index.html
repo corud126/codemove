@@ -18,7 +18,7 @@
 <body>
 <div class="app-shell">
   <div class="screen flow-screen quote-screen" id="quote"
-       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-max-video-mb=${maxVideoMb ?: 500}">
+       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-earliest=${earliest}, data-max-video-mb=${maxVideoMb ?: 500}">
     <div class="flow-head">
       <a class="action back q-back" th:href="@{/}" data-q-back aria-label="뒤로 가기">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="m15 5-7 7 7 7" stroke="#292929" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>

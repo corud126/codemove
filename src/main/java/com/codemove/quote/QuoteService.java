@@ -79,6 +79,9 @@ public class QuoteService {
 	private final ItemCatalog catalog;
 	private final PriceCalculator priceCalculator;
 	private final QuoteFileStore fileStore;
+	/** 고객 견적 확정 마감: 이사 N일 전 (AvailabilityService 와 같은 설정) */
+	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:3}")
+	private int confirmDaysBefore;
 
 	/** 견적 관리 목록 행: 분류 · 이름 · 견적일(YY.MM.DD) */
 	public record ListRow(Long id, String status, String name, String date, boolean deletable) {
@@ -87,7 +90,7 @@ public class QuoteService {
 	/** 만료 시각이 지난 견적 승인을 만료로 바꾼 뒤 전체 목록 */
 	@Transactional
 	public List<ListRow> list() {
-		quoteMapper.expireOverdue();
+		quoteMapper.expireOverdue(confirmDaysBefore);
 		return quoteMapper.selectAll().stream()
 				.map(q -> new ListRow(q.getQuoteId(), codeService.name("QUOTE_STATUS", q.getStatus()), q.getContactName(),
 						q.getEstimateDate().format(YMD), deletable(q)))
@@ -101,7 +104,7 @@ public class QuoteService {
 
 	@Transactional
 	public Detail detail(Long quoteId) {
-		quoteMapper.expireOverdue();
+		quoteMapper.expireOverdue(confirmDaysBefore);
 		Quote quote = quoteMapper.selectById(quoteId);
 		if (quote == null) {
 			return null;
@@ -115,7 +118,7 @@ public class QuoteService {
 	/** 회원의 견적 (최근 순, 만료 처리 후) */
 	@Transactional
 	public List<Quote> memberQuotes(Long memberId) {
-		quoteMapper.expireOverdue();
+		quoteMapper.expireOverdue(confirmDaysBefore);
 		return quoteMapper.selectByMember(memberId);
 	}
 
@@ -410,6 +413,10 @@ public class QuoteService {
 		if (q.getWorkDate() == null) {
 			throw new IllegalStateException("작업일을 입력해야 승인할 수 있어요.");
 		}
+		// 고객이 이사 N일 전까지 확정할 수 있어야 하므로, 그보다 가까운 작업일로는 승인하지 않는다 (견적 요청만)
+		if (SOURCE_REQUEST.equals(q.getSourceType()) && q.getWorkDate().isBefore(LocalDate.now().plusDays(confirmDaysBefore))) {
+			throw new IllegalStateException("고객은 이사 " + confirmDaysBefore + "일 전까지 확정할 수 있어요. 작업일을 고객과 다시 정해 주세요.");
+		}
 		q.setAdminId(adminId);
 		q.setExpiresAt(expiresAtFor(q));
 		if (quoteMapper.approve(q) == 0) {
@@ -465,8 +472,8 @@ public class QuoteService {
 	}
 
 	/** 만료 규칙은 견적 요청(01)에만 (ERD Q3). 사진·PDF 등록 견적은 만료 시각 없음 */
-	static LocalDateTime expiresAtFor(Quote q) {
-		return SOURCE_REQUEST.equals(q.getSourceType()) ? expiresAt(q.getWorkDate()) : null;
+	LocalDateTime expiresAtFor(Quote q) {
+		return SOURCE_REQUEST.equals(q.getSourceType()) ? expiresAt(q.getWorkDate(), confirmDaysBefore) : null;
 	}
 
 	/** 목록에서 삭제 버튼을 보여줄지 (사진·PDF 등록만) */
@@ -474,11 +481,11 @@ public class QuoteService {
 		return !SOURCE_REQUEST.equals(q.getSourceType());
 	}
 
-	/** 만료 시각 = 지금 + 72시간. 단 작업일이 그보다 빠르면 작업일 전날 23:59 */
-	static LocalDateTime expiresAt(LocalDate workDate) {
+	/** 만료 시각 = 지금 + 72시간. 단 확정 마감(이사 N일 전 23:59)이 그보다 빠르면 그때 */
+	static LocalDateTime expiresAt(LocalDate workDate, int daysBefore) {
 		LocalDateTime limit = LocalDateTime.now().plus(EXPIRES_AFTER).withNano(0);
 		if (workDate != null) {
-			LocalDateTime dayBefore = workDate.minusDays(1).atTime(23, 59);
+			LocalDateTime dayBefore = workDate.minusDays(daysBefore).atTime(23, 59);
 			if (dayBefore.isBefore(limit)) {
 				return dayBefore;
 			}

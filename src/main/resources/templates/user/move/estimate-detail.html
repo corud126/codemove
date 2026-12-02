@@ -39,6 +39,11 @@
             <span data-countdown-text>23:41:08 후 견적이 만료돼요</span>
           </div>
         </th:block>
+        <!--/* 만료(확인 기간이 지났거나 이사 N일 전 확정 마감이 지남): 확정 버튼은 흐리게, 이유 · 채팅 상담 */-->
+        <th:block th:if="${expired and !confirmed}">
+          <span class="action ed-confirm is-disabled" aria-disabled="true">견적 확정</span>
+          <p class="ed-expired-note">확정 기간이 지났어요. <a th:href="@{/chat}">채팅 상담</a>으로 날짜를 다시 정해 주세요.</p>
+        </th:block>
       </div>
 
       <div data-tabs>

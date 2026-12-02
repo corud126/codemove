@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.codemove.common.holiday.Holiday;
@@ -35,9 +36,25 @@ public class AvailabilityService {
 		return month(month, ScheduleSetting.of(scheduleMapper.selectSetting()));
 	}
 
-	/** 오늘 이후이고 closed·full 이 아니면 true */
+	/**
+	 * 고객 견적 확정 마감: 이사 N일 전(기본 3일)까지 (12-02 결정 — 인력 · 차량 · 포장 준비 기간).
+	 * 견적 요청 달력 · 관리자 승인 · 고객 확정 · 견적 만료가 모두 이 값을 따른다. 관리자 일정 변경은 내일 이후면 된다
+	 */
+	@Value("${codemove.quote.confirm-days-before:3}")
+	private int confirmDaysBefore;
+
+	public int confirmDaysBefore() {
+		return confirmDaysBefore;
+	}
+
+	/** 고객이 견적을 요청 · 확정할 수 있는 가장 이른 이사일 (오늘 + N일) */
+	public LocalDate earliestMoveDate() {
+		return LocalDate.now().plusDays(confirmDaysBefore);
+	}
+
+	/** 견적 요청 달력: 가장 이른 이사일 이후이고 closed·full 이 아니면 true */
 	public boolean isAvailable(LocalDate date) {
-		if (date == null || !date.isAfter(LocalDate.now())) {
+		if (date == null || date.isBefore(earliestMoveDate())) {
 			return false;
 		}
 		MonthAvailability m = month(YearMonth.from(date));
@@ -45,14 +62,20 @@ public class AvailabilityService {
 	}
 
 	/**
-	 * 예약 확정(예약 생성) 직전 확인 — 반드시 쓰기 트랜잭션 안에서 부른다 (Q18 동시 확정 처리).
+	 * 고객 견적 확정(예약 생성) 직전 확인 — 반드시 쓰기 트랜잭션 안에서 부른다 (Q18 동시 확정 처리).
 	 * 설정 행을 SELECT … FOR UPDATE 로 잠근 뒤 그날 상태를 다시 계산하므로, 같은 트랜잭션에서 예약을 넣으면 동시에 확정해도 하루 최대 예약을 넘지 않는다.
 	 * (설정 행이 아직 없으면 잠글 행이 없어 기본값으로만 계산한다)
 	 */
 	public boolean isAvailableForConfirm(LocalDate date) {
-		if (date == null || !date.isAfter(LocalDate.now())) {
-			return false;
-		}
+		return date != null && !date.isBefore(earliestMoveDate()) && lockedOpen(date);
+	}
+
+	/** 관리자 예약 일정 변경: 내일 이후 · 휴무 · 마감이 아니면 (고객과 협의한 변경이라 N일 마감은 적용하지 않음) */
+	public boolean isAvailableForReschedule(LocalDate date) {
+		return date != null && date.isAfter(LocalDate.now()) && lockedOpen(date);
+	}
+
+	private boolean lockedOpen(LocalDate date) {
 		ScheduleSetting setting = ScheduleSetting.of(scheduleMapper.selectSettingForUpdate());
 		MonthAvailability m = month(YearMonth.from(date), setting);
 		return !m.closed().contains(date) && !m.full().contains(date);
