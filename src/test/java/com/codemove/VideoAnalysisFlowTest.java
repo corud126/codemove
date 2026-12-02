@@ -127,7 +127,7 @@ class VideoAnalysisFlowTest {
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))
 				.param("durationSec", "999").session(admin)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errorCode").value("02"))
-				.andExpect(jsonPath("$.message").value("5초~5분 길이로 다시 찍어 주세요."));
+				.andExpect(jsonPath("$.message").value("5초~10분 길이로 다시 찍어 주세요."));
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))
 				.param("durationSec", "2").session(admin)).andExpect(status().isBadRequest());
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))

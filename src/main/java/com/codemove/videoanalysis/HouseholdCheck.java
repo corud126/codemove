@@ -25,6 +25,7 @@ import com.codemove.videoanalysis.ItemMappingService.MappedItem;
  * - H5 옷: 침대가 있는데 옷 · 행거 · 옷장이 모두 없음
  * - H6 짐 없는 공간: AI 가 본 공간인데 그 공간 품목이 하나도 없음 (드레스룸처럼 옷만 있는 곳은 짐이 있는 것으로 본다)
  * - H7 안 보인 공간: AI 가 안 보였다고 답한 공간 · 닫힌 수납장 (화장실 · 욕실 · 현관은 짐이 거의 없어 묻지 않음)
+ * - H8 붙박이 · 두고 가는 큰 가구: 옷장 · 크기 03 책장/수납장/서랍장/TV장/화장대 → 가져가는지 묻기 (부피 비중 15% 이상이면 CHECK)
  * 신뢰도 점수의 가중치도 견적서와 맞춰 보기 전의 가정값이다.
  */
 public final class HouseholdCheck {
@@ -59,6 +60,10 @@ public final class HouseholdCheck {
 	static final Map<String, Integer> CHAIRS_PER_TABLE = Map.of("02", 4, "03", 6);
 	/** 회차별 수량 차이 표시 (RunEnsemble 이 evidence 에 남김) */
 	static final String SPREAD_MARK = "회차별";
+	/** 붙박이처럼 생겼을 수 있는 큰 가구 (크기 03일 때만, 옷장은 크기와 상관없이) */
+	static final Set<String> BUILT_IN_LIKE = Set.of("책장", "수납장", "서랍장", "TV장", "화장대");
+	/** 큰 가구 부피가 전체의 이 비율 이상이면 CHECK (0626 · 1012: 약 22%) */
+	static final double BIG_FURNITURE_SHARE = 0.15;
 	/** 안 보인 공간 질문 최대 개수 */
 	static final int MAX_UNSEEN = 4;
 
@@ -120,6 +125,31 @@ public final class HouseholdCheck {
 		if (count.getOrDefault(BED, 0) > 0 && count.getOrDefault(CLOTHES, 0) == 0 && count.getOrDefault(WARDROBE, 0) == 0) {
 			f.add(new Finding("H5", Level.CHECK, CLOTHES, "침대는 있는데 옷 · 행거 · 옷장을 찾지 못했어요.", "옷은 어디에 얼마나 있나요? (행거 · 붙박이장 안 옷)",
 					0, 1));
+		}
+		// H8 붙박이 · 두고 가는 큰 가구 (대표님 견적은 붙박이장 · 붙박이 화장대 · 고정 행거 · 두고 가는 가구를 빼고 센다, 2026-11-26 통화)
+		//    영상만으로는 붙박이인지 · 가져갈지 알 수 없다 → 수량은 그대로 두고 묻는다. 큰 가구 부피 비중이 크면 톤이 바뀌므로 CHECK
+		Map<String, Integer> big = new LinkedHashMap<>();
+		BigDecimal bigCbm = BigDecimal.ZERO;
+		BigDecimal allCbm = BigDecimal.ZERO;
+		for (MappedItem m : items) {
+			if (m.standard() == null) {
+				continue;
+			}
+			BigDecimal cbm = m.standard().cbm().multiply(BigDecimal.valueOf(m.ai().quantity()));
+			allCbm = allCbm.add(cbm);
+			String label = WARDROBE.equals(m.standardName()) ? WARDROBE
+					: "03".equals(m.sizeCode()) && BUILT_IN_LIKE.contains(m.standardName()) ? "대형 " + m.standardName() : null;
+			if (label != null) {
+				big.merge(label, m.ai().quantity(), Integer::sum);
+				bigCbm = bigCbm.add(cbm);
+			}
+		}
+		if (!big.isEmpty()) {
+			String list = String.join(" · ", big.entrySet().stream().map(e -> e.getKey() + " " + e.getValue() + "개").toList());
+			boolean heavy = allCbm.signum() > 0 && bigCbm.divide(allCbm, 4, RoundingMode.HALF_UP).doubleValue() >= BIG_FURNITURE_SHARE;
+			f.add(new Finding("H8", heavy ? Level.CHECK : Level.INFO, WARDROBE,
+					list + " (" + bigCbm.setScale(1, RoundingMode.HALF_UP) + "㎥): 붙박이이거나 두고 가는 가구면 빼야 해서 톤이 줄 수 있어요.",
+					list + "을 모두 가져가시나요? 붙박이 · 두고 가는 가구는 빼 주세요.", null, null));
 		}
 		// H6 품목이 없는 공간
 		Set<String> occupied = new LinkedHashSet<>();

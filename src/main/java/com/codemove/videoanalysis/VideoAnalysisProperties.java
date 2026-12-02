@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 영상 분석 테스트 설정 (codemove.video-analysis). 키 · 단가는 application-local.yml 에만 적는다.
  * runDir: 테스트 영상 · 실행 기록 저장 폴더
- * 영상 한도는 팀 기준(AI_VIDEO_ESTIMATE.md 6장): 200MB · 5초~5분. 14MB 이하는 인라인, 넘으면 Gemini Files API.
+ * 영상 한도: 600MB · 5초~10분 (팀 기준 200MB · 5분에서 늘림 — 실제 고객 영상 5건 중 4건이 200MB · 5분을 넘음, 2026-12-02). 14MB 이하는 인라인, 넘으면 Gemini Files API.
  * 기준 파일 경로(standard-csv · alias-csv · truck-csv · testset-dir)와 적재계수(load-factor)는 각 서비스가 직접 읽는다.
  */
 @ConfigurationProperties("codemove.video-analysis")
@@ -18,9 +18,9 @@ public record VideoAnalysisProperties(String runDir, Integer maxVideoMb, Integer
 
 	public VideoAnalysisProperties {
 		runDir = runDir == null || runDir.isBlank() ? "uploads/video-analysis" : runDir;
-		maxVideoMb = maxVideoMb == null ? 200 : maxVideoMb;
+		maxVideoMb = maxVideoMb == null ? 600 : maxVideoMb;
 		minDurationSec = minDurationSec == null ? 5 : minDurationSec;
-		maxDurationSec = maxDurationSec == null ? 300 : maxDurationSec;
+		maxDurationSec = maxDurationSec == null ? 600 : maxDurationSec;
 		allowedExtensions = allowedExtensions == null || allowedExtensions.isEmpty() ? List.of("mp4", "mov", "webm")
 				: allowedExtensions;
 		gemini = gemini == null ? new Gemini(null, null, null, null, null, null, null, null) : gemini;

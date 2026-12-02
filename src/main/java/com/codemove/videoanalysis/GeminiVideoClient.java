@@ -54,7 +54,7 @@ public class GeminiVideoClient {
 			String transfer, String model) {
 	}
 
-	/** code: NO_KEY · HTTP_4xx · HTTP_429 · HTTP_5xx · NETWORK · EMPTY · BLOCKED · IO · FILE */
+	/** code: NO_KEY · HTTP_4xx · HTTP_402(크레딧 · 결제) · HTTP_429 · HTTP_5xx · NETWORK · EMPTY · BLOCKED · IO · FILE */
 	public static class GeminiException extends RuntimeException {
 
 		private final String code;
@@ -241,6 +241,10 @@ public class GeminiVideoClient {
 				// 하루 · 무료 등급 한도 초과는 기다려도 풀리지 않는다 → 같은 모델로 다시 시도하지 않음 (남은 요청을 깎지 않게)
 				if (status == 429 && dailyQuota(body)) {
 					throw new GeminiException("HTTP_429", "하루 사용량 한도를 넘었어요 (내일 다시, 또는 유료 등급): " + shorten(body), retries[0]);
+				}
+				// 402: 선불 크레딧 소진 · 결제 문제 (2026-12-02 실제 응답). 결제를 채우기 전에는 어느 모델도 안 되므로 다시 시도 · 예비 모델 없이 바로 알린다
+				if (status == 402) {
+					throw new GeminiException("HTTP_402", "AI 사용 크레딧이 떨어졌어요 (AI Studio 결제 확인): " + shorten(body), retries[0]);
 				}
 				boolean retryable = status == 429 || status >= 500;
 				if (!retryable || retries[0] >= config.maxRetries()) {

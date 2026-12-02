@@ -91,8 +91,10 @@ public class AnalysisOutcomePolicy {
 			}
 			String title = "06".equals(code) || "10".equals(code) ? "지금 분석이 몰려 있어요" : "분석을 마치지 못했어요";
 			String message = left > 0 ? "영상은 저장됐어요. 잠시 후 다시 분석해 주세요." : "품목을 직접 넣거나 방문 견적을 요청해 주세요.";
+			// 크레딧 소진(402)은 고객에게는 "몰려 있어요"로 같게, 관리자에게는 결제 확인이 필요하다고 따로 보인다
+			boolean billing = run.errorMessage() != null && run.errorMessage().contains("크레딧");
 			return new Outcome(Type.RETRY_LATER, code, title, message, List.of(), List.copyOf(actions),
-					"AI 분석 실패 (" + AnalysisRun.ERRORS.getOrDefault(code, code) + ")", attemptsUsed, left);
+					billing ? "AI 분석 실패 (크레딧 소진 · 결제 확인 필요)" : "AI 분석 실패 (" + AnalysisRun.ERRORS.getOrDefault(code, code) + ")", attemptsUsed, left);
 		}
 		// 분석은 됐다: 일부만 보였는지
 		List<String> reasons = new ArrayList<>();

@@ -37,7 +37,7 @@ public class VideoAnalysisService {
 	private static final Map<String, String> MIME = Map.of("mp4", "video/mp4", "mov", "video/mov", "webm", "video/webm",
 			"3gp", "video/3gpp", "avi", "video/avi", "mpeg", "video/mpeg", "mpg", "video/mpg", "wmv", "video/wmv");
 	/** GeminiException 코드 → ANALYSIS_ERROR */
-	private static final Map<String, String> ERROR_CODE = Map.of("NO_KEY", "09", "HTTP_429", "06", "HTTP_5xx", "10",
+	private static final Map<String, String> ERROR_CODE = Map.of("NO_KEY", "09", "HTTP_429", "06", "HTTP_402", "06", "HTTP_5xx", "10",
 			"NETWORK", "05");
 	private static final AtomicLong LAST_ID = new AtomicLong();
 	/** 분석 작업 (동시에 2개까지, 나머지는 줄을 섬) · 분석 중인 실행 ID → 시작 시각 */

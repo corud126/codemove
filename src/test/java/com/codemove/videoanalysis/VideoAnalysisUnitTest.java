@@ -338,4 +338,28 @@ class VideoAnalysisUnitTest {
 		assertThat(box.needsReview()).isTrue();
 		assertThat(box.evidence()).contains("회차별 5~8개");
 	}
+
+	@Test
+	void householdCheckAsksAboutBuiltInLikeFurniture() {
+		// 0626 처럼 옷장 부피 비중이 크면 붙박이 · 두고 가는 가구인지 CHECK 로 묻는다 (수량은 그대로)
+		var table = ItemStandardCatalog.parse("품목명,카테고리,크기코드,크기명,판정기준,제안CBM,무게kg,옵션코드,근거\n"
+				+ "옷장,01,02,3~4짝,\"\",1.924,,,조사\n" + "이사박스,03,02,바구니,\"\",0.077,,,가정\n", "test");
+		var mapped = ItemMappingService.map(List.of(ai("옷장", "02", 3, "", "안방"), ai("이사박스", "02", 20, "", "거실")), table);
+		var h8 = HouseholdCheck.check(mapped, List.of("안방", "거실"), AiResultParser.VideoState.NONE).findings().stream()
+				.filter(x -> x.code().equals("H8")).findFirst().orElseThrow();
+		assertThat(h8.level()).isEqualTo(HouseholdCheck.Level.CHECK);
+		assertThat(h8.question()).contains("옷장 3개");
+		assertThat(mapped.get(0).ai().quantity()).isEqualTo(3);
+	}
+
+	@Test
+	void creditDepletedIsShownToAdmin() {
+		// 402 크레딧 소진: 고객에게는 잠시 후 다시, 관리자에게는 결제 확인
+		AnalysisRun r = run("06", AiResultParser.VideoState.NONE, List.of(), List.of(), "");
+		AnalysisRun billing = new AnalysisRun(r.id(), null, null, "GEMINI", false, "06", "AI 사용 크레딧이 떨어졌어요 (AI Studio 결제 확인)",
+				null, "m", "", "", null, "v3", null, null, null, 0, "", null, List.of(), List.of(), null, null, null);
+		var o = new AnalysisOutcomePolicy(2, 3, 0.5).evaluate(billing, 1);
+		assertThat(o.type()).isEqualTo(AnalysisOutcomePolicy.Type.RETRY_LATER);
+		assertThat(o.adminLabel()).contains("결제 확인");
+	}
 }

@@ -10,9 +10,9 @@ spring:
     cache: false
   servlet:
     multipart:
-      # 영상 견적 업로드
-      max-file-size: 500MB
-      max-request-size: 500MB
+      # 영상 견적 업로드 (영상 한도 video-analysis.max-video-mb 보다 크게)
+      max-file-size: 700MB
+      max-request-size: 700MB
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -83,7 +83,8 @@ codemove:
   # 영상 분석 테스트 (관리자 /admin/video-analysis, 견적 흐름 · DB 에는 아직 연결하지 않음. 기준은 팀 CodeMove-AI 와 같게)
   #  standard-csv · alias-csv · truck-csv: 품목 기준표 · 별칭 · 트럭 적재 CSV 경로 · testset-dir: 정답 목록 폴더
   #  load-factor: 물품 부피 × 적재계수 = 적재 부피 (대표님 통화 기준 2.0)
-  #  run-dir: 테스트 영상 · 실행 기록 폴더 · 영상 한도 200MB · 5초~5분 (14MB 넘으면 Gemini Files API 로 올림)
+  #  run-dir: 테스트 영상 · 실행 기록 폴더 · 영상 한도 600MB · 5초~10분 (14MB 넘으면 Gemini Files API 로 올림)
+  #   실제 고객 영상(대표님 2026 견적 5건)은 휴대폰 1080p · 1분~5분 37초 · 95~501MB (초당 약 1.5MB) → 200MB · 5분이면 5건 중 4건이 막혀 늘림
   #  gemini: 주 모델 · 혼잡(503)/한도(429)일 때 예비 모델 · 생각 수준(low)
   #  gemini.api-key · price(100만 토큰당 단가)는 application-local.yml 에 작성 (비어 있으면 JSON 직접 입력만 · 비용 '단가 미설정')
   video-analysis:
@@ -93,9 +94,9 @@ codemove:
     testset-dir:
     load-factor: 2.0
     run-dir: uploads/video-analysis
-    max-video-mb: 200
+    max-video-mb: 600
     min-duration-sec: 5
-    max-duration-sec: 300
+    max-duration-sec: 600
     allowed-extensions: [mp4, mov, webm]
     gemini:
       api-key:
@@ -106,7 +107,7 @@ codemove:
       fallback-models: []
       video-fps: 2
       thinking-level: low
-      timeout-sec: 300
+      timeout-sec: 600
       max-retries: 2
     # 100만 토큰당 단가 (Google 공식 가격 페이지 Standard 유료 등급, 출력은 생각 토큰 포함). 응답한 모델 버전 → 요청 모델 순서로 찾음
     #  gemini-3.6 · 3.8-flash 는 2026-12-31까지 0.75 / 3.75, 2027-01-01부터 1.50 / 7.50 (그때 고칠 것)
