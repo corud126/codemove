@@ -20,7 +20,7 @@
 <div class="app-shell">
   <div class="screen form-page ed-page">
     <div class="form-head">
-      <a class="action ed-back" th:href="${confirmed and !live} ? @{/move(tab='estimate', state='confirmed')} : @{/move(tab='estimate')}" aria-label="뒤로 가기">
+      <a class="action ed-back" data-back="true" th:href="${confirmed and !live} ? @{/move(tab='estimate', state='confirmed')} : @{/move(tab='estimate')}" aria-label="뒤로 가기">
         <svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>
       </a>
       <div class="form-title">견적 상세</div>

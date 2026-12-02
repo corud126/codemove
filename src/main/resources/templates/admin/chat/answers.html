@@ -24,7 +24,7 @@
     <!--/* 1행: 뒤로 · 제목만 / 2행: 건수 · 검색 · 추가 (견적 관리와 같은 위계) */-->
     <div class="relative z-20 shrink-0 bg-[#f7f8f6] px-4 pb-3 pt-5 transition-shadow" data-scroll-head>
       <div class="flex h-9 items-center gap-1">
-        <a th:href="@{/admin/chats/settings}" aria-label="채팅 설정으로 돌아가기"
+        <a th:href="@{/admin/chats/settings}" data-back="true" aria-label="뒤로 가기"
            class="-ml-2 grid h-9 w-9 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
           <svg class="icon" width="24" height="24"><use th:href="${ic} + '#i-chevronLeft'"/></svg>
         </a>

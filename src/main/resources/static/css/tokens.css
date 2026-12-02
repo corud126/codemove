@@ -1,0 +1,266 @@
+/* ─────────────────────────────────────────────────────────────
+   명품익스프레스 디자인 토큰 (고객 앱 · 관리자 웹 공통)
+   화면 CSS 는 색·글자 크기·간격·모서리를 직접 쓰지 않고 아래 토큰만 쓴다.
+   - 색: 역할 이름(--green, --ink …) 이 먼저, 그 밖의 단계 색은 계열-숫자(밝을수록 작은 숫자)
+   - 글자 크기 --font-N · 간격 --space-N · 모서리 --radius-N 의 N 은 px 값
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* 역할 색 */
+  --green: #346538;
+  --green-soft: #85a388;
+  --green-pale: #eef4f0;
+  --cream: #e8e8cd;
+  --sage: #c8d5b5;
+  --sage-pale: #f0f4ea;
+  --ink: #1a1a1a;
+  --body: #292929;
+  --muted: #888888;
+  --line: #e5e7eb;
+  --surface: #f7f8f6;
+  --white: #ffffff;
+  --black: #000000;
+  --orange: #f5831a;
+  --orange-pale: #fff3e6;
+  --disabled: #d9d9d9;
+  --disabled-hover: #c9ceca;
+
+  /* 초록 단계 */
+  --green-50: #f7faf6;
+  --green-150: #e4ece5;
+  --green-200: #d6e2d7;
+  --green-300: #c3d9c5;
+  --green-400: #9cb59e;
+  --green-500: #5a8a62;
+  --green-550: #537557;
+  --green-700: #3d5c3a;
+  --green-900: #1f3b24;
+
+  /* 회색 단계 (무채색) */
+  --gray-25: #fafafa;
+  --gray-50: #f4f4f2;
+  --gray-75: #f0f0ee;
+  --gray-100: #ececec;
+  --gray-150: #e3e3e3;
+  --gray-250: #cfcfcf;
+  --gray-300: #bbbbbb;
+  --gray-400: #aaaaaa;
+  --gray-450: #9a9a9a;
+  --gray-500: #8a8a8a;
+  --gray-600: #777777;
+  --gray-650: #666666;
+  --gray-700: #555555;
+  --gray-750: #444444;
+  --gray-800: #333333;
+  --gray-850: #222222;
+
+  /* 세이지 단계 (초록빛 회색) */
+  --sage-25: #fbfcfa;
+  --sage-50: #f5f6f3;
+  --sage-75: #f0f2ee;
+  --sage-100: #e5e7e3;
+  --sage-200: #cfd5cf;
+  --sage-400: #a3a8a4;
+  --sage-500: #8d938e;
+  --sage-600: #747b75;
+  --sage-700: #667168;
+  --sage-800: #4f6652;
+  --sage-900: #2a2d28;
+
+  /* 베이지 단계 (종이 견적서·크림 계열) */
+  --beige-25: #fffdf7;
+  --beige-50: #faf9f3;
+  --beige-100: #f5f5eb;
+  --beige-200: #ebe8d6;
+  --beige-300: #d9d4c4;
+  --beige-400: #c8c4b0;
+  --beige-600: #99927e;
+  --beige-700: #827568;
+  --beige-800: #696353;
+
+  /* 주황 단계 */
+  --orange-25: #fffaf4;
+  --orange-100: #fbe4cf;
+  --orange-200: #f2c9a1;
+  --orange-300: #e8a060;
+  --orange-400: #df8436;
+  --orange-600: #d9701a;
+  --orange-700: #ad5b1d;
+
+  /* 빨강·갈색 */
+  --red-50: #f8efec;
+  --red-100: #f0c5b2;
+  --red-500: #ef5f3c;
+  --red-600: #d8663d;
+  --red-700: #c55b49;
+  --brown-400: #98765d;
+  --brown-500: #9c6658;
+
+  /* 그 밖의 색 */
+  --blue-50: #edf5ff;
+  --blue-500: #5d9bea;
+  --blue-700: #4a6fa5;
+  --navy: #163e52;
+  --purple-50: #f3f0ff;
+  --teal-700: #4a7a72;
+  --teal-800: #2c5f4a;
+  --olive: #8b7a35;
+  --gold: #c8a84b;
+  --kakao: #fee500;
+  --naver: #03c75a;
+
+  /* 글자 크기 */
+  --font-10: 10px;
+  --font-11: 11px;
+  --font-12: 12px;
+  --font-13: 13px;
+  --font-14: 14px;
+  --font-15: 15px;
+  --font-16: 16px;
+  --font-17: 17px;
+  --font-18: 18px;
+  --font-20: 20px;
+  --font-22: 22px;
+  --font-24: 24px;
+  --font-26: 26px;
+  --font-28: 28px;
+  --font-30: 30px;
+  --font-32: 32px;
+  --font-38: 38px;
+  /* 글자 크기 역할 이름 */
+  --text-micro: var(--font-10);
+  --text-caption: var(--font-12);
+  --text-supporting: var(--font-13);
+  --text-body: var(--font-14);
+  --text-body-large: var(--font-15);
+  --text-card-title: var(--font-17);
+  --text-section-title: var(--font-18);
+  --text-page-title: var(--font-24);
+
+  /* 간격 (margin · padding · gap) */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-26: 26px;
+  --space-28: 28px;
+  --space-30: 30px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-44: 44px;
+  --space-48: 48px;
+  --space-56: 56px;
+  --space-64: 64px;
+
+  /* 모서리 */
+  --radius-4: 4px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-14: 14px;
+  --radius-16: 16px;
+  --radius-18: 18px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+  --radius-28: 28px;
+  --radius-32: 32px;
+  --radius-36: 36px;
+  --radius-full: 999px;
+
+
+  /* ── 역할 토큰: 화면 CSS 는 아래 이름을 쓴다 ── */
+  /* 글자색 */
+  --text-primary: var(--ink);
+  --text-secondary: var(--gray-700);
+  --text-tertiary: var(--muted);
+  --text-placeholder: var(--gray-400);
+  --text-disabled: var(--disabled);
+  --text-brand: var(--green);
+  --text-brand-soft: var(--green-soft);
+  --text-accent: var(--orange);
+  --text-accent-strong: var(--orange-700);
+  --text-danger: var(--red-600);
+  --text-on-brand: var(--white);
+  --text-on-brand-soft: var(--cream);
+  /* 배경 */
+  --bg-default: var(--white);
+  --bg-subtle: var(--surface);
+  --bg-muted: var(--sage-75);
+  --bg-brand: var(--green);
+  --bg-brand-subtle: var(--green-pale);
+  --bg-accent: var(--orange);
+  --bg-accent-subtle: var(--orange-pale);
+  --bg-paper: var(--beige-50);
+  --bg-paper-strong: var(--beige-200);
+  --bg-info-subtle: var(--blue-50);
+  --bg-danger-subtle: var(--red-50);
+  --bg-disabled: var(--disabled);
+  --bg-disabled-hover: var(--disabled-hover);
+  /* 테두리 */
+  --border-subtle: var(--sage-75);
+  --border-default: var(--line);
+  --border-strong: var(--gray-850);
+  --border-brand: var(--green);
+  --border-brand-subtle: var(--green-200);
+  --border-accent-subtle: var(--orange-200);
+  --border-paper: var(--beige-300);
+  --border-disabled: var(--disabled);
+
+  /* 테두리 두께 */
+  --border-width-thin: 1px;
+  --border-width-medium: 1.5px;
+  --border-width-thick: 2px;
+
+  /* 그림자 (높이감) */
+  --shadow-xs: 0 1px 3px rgb(30 50 32 / .06);
+  --shadow-sm: 0 2px 10px rgb(30 50 32 / .06);
+  --shadow-md: 0 6px 18px rgb(30 50 32 / .08);
+  --shadow-lg: 0 20px 60px rgb(0 0 0 / .22);
+  --shadow-up: 0 -6px 24px rgb(30 50 32 / .1);
+  --shadow-brand: 0 6px 16px rgb(52 101 56 / .15);
+
+  /* 버튼·입력칸 높이 */
+  --button-sm: 36px;
+  --button-md: 42px;
+  --button-lg: 56px;
+  --button-xl: 60px;
+  --input-height: 40px;
+  --input-height-easy: 48px;
+
+  /* 화면 배치 */
+  --page-gutter: 29px;              /* 입력·안내 화면 좌우 여백 */
+  --screen-bottom-gap: 6cqh;        /* 화면 하단 주 버튼 아래 여백 (화면 높이 비율) */
+
+  /* 바텀시트 */
+  --sheet-radius: var(--radius-28);
+  --sheet-close-distance: 28%;   /* 이만큼 끌어내리면 닫힘 (시트 높이 기준) */
+  --sheet-max-width: 520px;       /* 넓은 화면에서 시트 최대 폭 */
+  --sheet-handle-width: 36px;
+  --sheet-handle-height: 4px;
+  --sheet-handle-color: var(--disabled);
+  --sheet-grab-area: 28px;        /* 손잡이를 잡을 수 있는 높이 */
+  --scrim: rgb(0 0 0 / .42);      /* 시트·모달 뒤 어두운 덮개 */
+  --scrim-light: rgb(0 0 0 / .18);
+
+  /* 아이콘 */
+  --icon-sm: 18px;
+  --icon-md: 24px;
+  --icon-lg: 28px;
+
+  /* 움직임 */
+  --motion-fast: 160ms;
+  --motion-sheet: 280ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+
+  /* 컨트롤 */
+  --control-min-height: 48px;
+}

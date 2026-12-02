@@ -46,6 +46,7 @@
     <!--/* 흐름 머리: 뒤로 · 단계 막대 · n/3 (사용자 앱 .flow-head 와 같은 구성) */-->
     <div class="sticky top-0 z-10 grid grid-cols-[auto_1fr_auto] items-center gap-3 bg-[#f7f8f6]/95 px-3 py-2.5 backdrop-blur">
       <a aria-label="뒤로 가기" class="grid h-10 w-10 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]"
+         th:attr="data-back=${#strings.isEmpty(state)} ? 'true' : null"
          th:href="${state == 'photo-preview' or state == 'pdf-preview'} ? '?'
                  : (${isReview or state == 'analyzing'} ? '?state=photo-preview'
                  : (${state == 'pdf-review'} ? '?state=pdf-preview'
