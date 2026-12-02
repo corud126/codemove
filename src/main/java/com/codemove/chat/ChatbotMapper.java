@@ -65,4 +65,7 @@ public interface ChatbotMapper {
 	int deleteQuickMenu(Long menuId);
 
 	int deleteQuickMenusOfTopic(Long topicId);
+
+	/** 자동 응답 해결률: 최근 days 일에 시작해 끝났거나 상담으로 넘어간 방 중 고객이 말을 건 방 수(TOTAL) · 상담 대기 없이 끝난 방 수(RESOLVED) */
+	java.util.Map<String, Object> selectBotStats(@Param("days") int days);
 }

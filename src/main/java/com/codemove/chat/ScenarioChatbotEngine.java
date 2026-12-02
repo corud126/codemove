@@ -39,6 +39,12 @@ public class ScenarioChatbotEngine implements ChatbotEngine {
 
 	@Override
 	public Reply answer(Question q) {
+		Reply r = match(q);
+		return r != null ? r : fallback();
+	}
+
+	/** 등록된 주제 · 로어북으로 답을 찾으면 답, 못 찾으면 null (HybridChatbotEngine 이 다음 단계로 넘김) */
+	Reply match(Question q) {
 		List<ChatbotTopic> topics = activeTopics();
 		if (q.topicId() != null) {
 			ChatbotTopic topic = topics.stream().filter(t -> t.getTopicId().equals(q.topicId())).findFirst().orElse(null);
@@ -68,7 +74,36 @@ public class ScenarioChatbotEngine implements ChatbotEngine {
 				bestScore = score;
 			}
 		}
-		return best != null ? answerTopic(best, bestEntry, q) : fallback();
+		return best != null ? answerTopic(best, bestEntry, q) : null;
+	}
+
+	/**
+	 * AI 에 넘길 등록 자료: 사용 중인 안내형 주제의 제목 · 처음 하는 말 · 로어북 내용 (예약 · 견적 조회 주제는 고객 현황으로 따로)
+	 */
+	String knowledge() {
+		StringBuilder sb = new StringBuilder();
+		for (ChatbotTopic t : activeTopics()) {
+			if (!ChatbotTopic.GUIDE.equals(t.getTopicType())) {
+				continue;
+			}
+			sb.append("■ ").append(t.getTitle()).append('\n');
+			if (t.getIntro() != null && !t.getIntro().isBlank()) {
+				sb.append(t.getIntro()).append('\n');
+			}
+			for (Lorebook lb : t.getLorebooks()) {
+				sb.append("- [").append(lb.getKeywords()).append("] ").append(lb.getContent()).append('\n');
+			}
+		}
+		return sb.toString();
+	}
+
+	/** AI 에 넘길 고객 현황: 본인 예약 · 견적 상태 (이름 · 연락처 · 상세 주소는 빼고 구 단위만) */
+	String memberContext(Long memberId) {
+		if (memberId == null) {
+			return "";
+		}
+		Question anon = new Question(memberId, null, "", null);
+		return "예약: " + reservationText(anon).replace('\n', ' ') + "\n견적: " + quoteText(anon).replace('\n', ' ');
 	}
 
 	private Reply answerTopic(ChatbotTopic topic, Lorebook entry, Question q) {
@@ -127,7 +162,7 @@ public class ScenarioChatbotEngine implements ChatbotEngine {
 	}
 
 	/** 못 찾았을 때: 퀵메뉴 2개 + 상담사 연결 */
-	private Reply fallback() {
+	Reply fallback() {
 		List<Button> buttons = new ArrayList<>();
 		for (QuickMenu m : chatbotMapper.selectQuickMenus()) {
 			if ("Y".equals(m.getIsActive()) && "Y".equals(m.getTopicActive()) && buttons.size() < 2) {

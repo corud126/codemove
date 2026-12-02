@@ -147,4 +147,14 @@
 		DELETE FROM TBL_QUICK_MENU WHERE TOPIC_ID = #{topicId,jdbcType=NUMERIC}
 	</delete>
 
+	<!-- 자동 응답 해결률 (상담사 연결 없이 끝난 비율). 진행 중인 챗봇 방은 아직 결과를 몰라 뺀다 -->
+	<select id="selectBotStats" resultType="map">
+		SELECT COUNT(*) AS TOTAL,
+		       NVL(SUM(CASE WHEN r.WAITING_AT IS NULL THEN 1 ELSE 0 END), 0) AS RESOLVED
+		  FROM TBL_CHAT_ROOM r
+		 WHERE r.STARTED_AT &gt;= TRUNC(SYSDATE) - #{days}
+		   AND (r.STATUS = '04' OR r.WAITING_AT IS NOT NULL)
+		   AND EXISTS (SELECT 1 FROM TBL_CHAT_MESSAGE m WHERE m.ROOM_ID = r.ROOM_ID AND m.SENDER_TYPE = '01')
+	</select>
+
 </mapper>

@@ -30,6 +30,14 @@
         </a>
         <h2 class="px-1 text-[22px] font-extrabold tracking-[-0.03em] text-[#1a1a1a]">챗봇 답변 관리</h2>
       </div>
+      <!--/* 자동 응답 해결률: 최근 30일 끝난 상담 중 상담사 연결 없이 끝난 비율 (ChatbotAdminService.botStats) */-->
+      <div th:if="${botStats != null}" class="mt-4 flex items-baseline justify-between rounded-[16px] bg-white px-4 py-3 shadow-[0_2px_12px_rgba(26,26,26,.05)]">
+        <span class="text-[14px] font-semibold text-[#555]">자동 응답 해결률 <span class="text-[12px] font-normal text-[#888]">최근 30일</span></span>
+        <span class="tabular-nums">
+          <b class="text-[20px] font-extrabold text-[#346538]" th:text="${botStats.ratePct() == null} ? '—' : |${botStats.ratePct()}%|">72%</b>
+          <span class="ml-1 text-[12px] text-[#888]" th:text="|${botStats.resolved()} / ${botStats.total()}건|">18 / 25건</span>
+        </span>
+      </div>
       <div class="mt-5 flex items-center gap-1">
         <span class="px-1 text-[14px] font-semibold text-[#888]">주제 <span class="tabular-nums" data-topic-count>6</span>개</span>
         <button type="button" data-search-toggle aria-label="주제 검색" aria-expanded="false"
