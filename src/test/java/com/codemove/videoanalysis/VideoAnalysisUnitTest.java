@@ -362,4 +362,31 @@ class VideoAnalysisUnitTest {
 		assertThat(o.type()).isEqualTo(AnalysisOutcomePolicy.Type.RETRY_LATER);
 		assertThat(o.adminLabel()).contains("결제 확인");
 	}
+
+	@Test
+	void longVideosAreCappedByFramesNotRejected() {
+		// 초당 2장 × 5분 = 600장까지는 그대로, 더 길면 600 / 길이로 낮춤 (소수 둘째 자리 내림, 최소 0.1)
+		assertThat(VideoAnalysisService.effectiveFps(2.0, 300.0, 600)).isEqualTo(2.0);
+		assertThat(VideoAnalysisService.effectiveFps(2.0, 337.0, 600)).isEqualTo(1.78);
+		assertThat(VideoAnalysisService.effectiveFps(2.0, 10_000.0, 600)).isEqualTo(0.1);
+		assertThat(VideoAnalysisService.effectiveFps(2.0, null, 600)).isEqualTo(2.0);
+		assertThat(VideoAnalysisService.effectiveFps(null, 900.0, 600)).isNull();
+		assertThat(VideoAnalysisService.tooLargeMessage(500)).startsWith("영상은 500MB까지");
+	}
+
+	@Test
+	void videoDurationFromMp4Header(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+		// ftyp + moov(mvhd v0: timescale 1000, duration 172000 → 172초)
+		java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(16 + 8 + 8 + 100);
+		b.putInt(16).put("ftyp".getBytes()).put("isom".getBytes()).putInt(0);
+		b.putInt(8 + 8 + 100).put("moov".getBytes());
+		b.putInt(8 + 100).put("mvhd".getBytes());
+		b.put((byte) 0).put(new byte[3]).putInt(0).putInt(0).putInt(1000).putInt(172_000);
+		java.nio.file.Path mp4 = dir.resolve("a.mp4");
+		java.nio.file.Files.write(mp4, b.array());
+		assertThat(VideoDuration.of(mp4)).isEqualTo(172.0);
+		java.nio.file.Path junk = dir.resolve("b.mp4");
+		java.nio.file.Files.write(junk, new byte[] { 1, 2, 3 });
+		assertThat(VideoDuration.of(junk)).isNull();
+	}
 }

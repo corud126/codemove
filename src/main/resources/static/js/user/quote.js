@@ -258,6 +258,13 @@
   $('[data-q-video]', root).addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    // 파일 한도(분 단위 제한 없음): 큰 파일을 끝까지 올린 뒤 거절하지 않도록 먼저 확인
+    const maxMb = Number(root.dataset.maxVideoMb) || 500;
+    if (file.size > maxMb * 1024 * 1024) {
+      alert(`영상은 ${maxMb}MB까지 올릴 수 있어요. 화질을 FHD(1080p)로 바꾸거나 조금 더 짧게 찍어 주세요.`);
+      e.target.value = '';
+      return;
+    }
     if (!PREVIEW) {
       const form = new FormData();
       form.append('video', file);

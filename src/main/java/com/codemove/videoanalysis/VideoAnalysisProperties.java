@@ -9,18 +9,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 영상 분석 테스트 설정 (codemove.video-analysis). 키 · 단가는 application-local.yml 에만 적는다.
  * runDir: 테스트 영상 · 실행 기록 저장 폴더
- * 영상 한도: 600MB · 5초~10분 (팀 기준 200MB · 5분에서 늘림 — 실제 고객 영상 5건 중 4건이 200MB · 5분을 넘음, 2026-12-02). 14MB 이하는 인라인, 넘으면 Gemini Files API.
+ * 영상 한도: 파일 500MB (분 단위 제한 없음, 2026-12-02 결정 — 실제 고객 영상 5건 95~501MB · 1~5.6분, 길이보다 파일이 올라가는지가 고객에게 분명함).
+ * 길이 대신 maxFrames(기본 600장 = 초당 2장 × 5분)로 비용을 묶는다: 영상이 길면 초당 프레임을 600 / 길이로 낮춘다.
+ * minDurationSec(5초)보다 짧으면 짐을 볼 수 없어 막는다. 14MB 이하는 인라인, 넘으면 Gemini Files API.
  * 기준 파일 경로(standard-csv · alias-csv · truck-csv · testset-dir)와 적재계수(load-factor)는 각 서비스가 직접 읽는다.
  */
 @ConfigurationProperties("codemove.video-analysis")
-public record VideoAnalysisProperties(String runDir, Integer maxVideoMb, Integer minDurationSec, Integer maxDurationSec,
+public record VideoAnalysisProperties(String runDir, Integer maxVideoMb, Integer minDurationSec, Integer maxFrames,
 		List<String> allowedExtensions, Gemini gemini, Price price) {
 
 	public VideoAnalysisProperties {
 		runDir = runDir == null || runDir.isBlank() ? "uploads/video-analysis" : runDir;
-		maxVideoMb = maxVideoMb == null ? 600 : maxVideoMb;
+		maxVideoMb = maxVideoMb == null ? 500 : maxVideoMb;
 		minDurationSec = minDurationSec == null ? 5 : minDurationSec;
-		maxDurationSec = maxDurationSec == null ? 600 : maxDurationSec;
+		maxFrames = maxFrames == null || maxFrames <= 0 ? 600 : maxFrames;
 		allowedExtensions = allowedExtensions == null || allowedExtensions.isEmpty() ? List.of("mp4", "mov", "webm")
 				: allowedExtensions;
 		gemini = gemini == null ? new Gemini(null, null, null, null, null, null, null, null) : gemini;

@@ -10,7 +10,7 @@ const rows = c.items.map((it) => `<tr>/* 영상 분석 테스트 (templates/admi
   const $ = (s, el) => (el || root).querySelector(s);
   const maxMb = Number(root.dataset.maxMb);
   const minSec = Number(root.dataset.minSec);
-  const maxSec = Number(root.dataset.maxSec);
+  const maxFrames = Number(root.dataset.maxFrames);
   const enabled = root.dataset.enabled === 'true';
   const testsets = (root.dataset.testsets || '').split(',').filter(Boolean);
   /* 공통코드 MAPPING_TYPE */
@@ -32,6 +32,9 @@ const rows = c.items.map((it) => `<tr>/* 영상 분석 테스트 (templates/admi
       return { ok: false, message: '서버에 연결하지 못했어요.' };
     }
   }
+
+  /* 장면 수 상한: 설정 프레임(기본 2) × 길이가 maxFrames 를 넘으면 서버가 maxFrames / 길이로 낮춘다 (안내용) */
+  const fpsFor = (sec) => (2 * sec <= maxFrames ? 2 : Math.max(0.1, Math.floor((maxFrames / sec) * 100) / 100));
 
   /* 실험 조건: 비우면 서버 설정값 */
   function options() {
@@ -70,9 +73,8 @@ const rows = c.items.map((it) => `<tr>/* 영상 분석 테스트 (templates/admi
       duration = Number.isFinite(sec) ? Math.round(sec * 10) / 10 : null;
       const problems = [];
       if (mb > maxMb) problems.push(`${maxMb}MB 초과`);
-      if (duration != null && duration > maxSec) problems.push(`${maxSec / 60}분 초과`);
       if (duration != null && duration < minSec) problems.push(`${minSec}초 미만`);
-      info.textContent = `${file.name} · ${mb.toFixed(1)}MB · ${duration == null ? '길이 모름' : duration + '초'} · ${file.type || '형식 모름'}${mb > 14 ? ' · Files API 로 전송' : ''}`;
+      info.textContent = `${file.name} · ${mb.toFixed(1)}MB · ${duration == null ? '길이 모름' : duration + '초'} · ${file.type || '형식 모름'}${mb > 14 ? ' · Files API 로 전송' : ''}${duration != null && fpsFor(duration) < 2 ? ` · 길어서 초당 ${fpsFor(duration)}장으로 분석` : ''}`;
       if (problems.length) setStatus('올릴 수 없어요: ' + problems.join(', '), true);
       else if (!enabled) setStatus('Gemini API 키가 없어 분석할 수 없어요. 아래 JSON 직접 입력은 쓸 수 있어요.', true);
       analyzeBtn.disabled = problems.length > 0 || !enabled;

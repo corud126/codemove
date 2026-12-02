@@ -55,12 +55,15 @@ public class QuoteController {
 	private final MoveRequestService requestService;
 	private final CodeService codeService;
 	private final QuoteProperties props;
+	/** 영상 파일 한도(MB) · 넘을 때 안내는 영상 분석 설정과 같게 */
+	private final com.codemove.videoanalysis.VideoAnalysisProperties videoLimits;
 
 	@GetMapping("/quote")
 	public String quote(Model model) {
 		model.addAttribute("pickable", catalog.pickable());
 		model.addAttribute("catalog", catalog.forScript());
 		model.addAttribute("today", LocalDate.now().toString());
+		model.addAttribute("maxVideoMb", videoLimits.maxVideoMb());
 		return "user/quote/index";
 	}
 
@@ -76,6 +79,9 @@ public class QuoteController {
 		String type = video.getContentType();
 		if (video.isEmpty() || type == null || !type.startsWith("video/")) {
 			return fail(HttpStatus.BAD_REQUEST, "동영상 파일을 선택해 주세요.");
+		}
+		if (video.getSize() > videoLimits.maxVideoMb() * 1024L * 1024L) {
+			return fail(HttpStatus.BAD_REQUEST, com.codemove.videoanalysis.VideoAnalysisService.tooLargeMessage(videoLimits.maxVideoMb()));
 		}
 		String name = video.getOriginalFilename() == null ? "video" : Path.of(video.getOriginalFilename()).getFileName().toString();
 		if (name.length() > 200) {

@@ -18,7 +18,7 @@
 <body>
 <div class="app-shell">
   <div class="screen flow-screen quote-screen" id="quote"
-       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}">
+       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-max-video-mb=${maxVideoMb ?: 500}">
     <div class="flow-head">
       <a class="action back q-back" th:href="@{/}" data-q-back aria-label="뒤로 가기">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="m15 5-7 7 7 7" stroke="#292929" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -56,7 +56,7 @@
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.3v9.4M1.3 6h9.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               동영상 선택
             </strong>
-            <small>5분 이내</small>
+            <small th:text="|${maxVideoMb ?: 500}MB 이내|">500MB 이내</small>
           </span>
           <!--/* 선택 후: 첨부 카드 — 왼쪽 영상 썸네일(첫 장면, ▶) · 오른쪽 파일 이름 한 줄 · 용량·길이 · 다른 영상 선택 */-->
           <span class="q-upload-done" hidden>

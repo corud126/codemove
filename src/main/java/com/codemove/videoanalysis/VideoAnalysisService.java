@@ -162,11 +162,11 @@ public class VideoAnalysisService {
 			throw new RejectedUpload("01", "동영상 파일만 올릴 수 있어요 (" + String.join(" · ", properties.allowedExtensions()) + ").");
 		}
 		if (file.getSize() > properties.maxVideoMb() * 1024L * 1024L) {
-			throw new RejectedUpload("02", "영상은 " + properties.maxVideoMb() + "MB 까지 올릴 수 있어요.");
+			throw new RejectedUpload("02", tooLargeMessage(properties.maxVideoMb()));
 		}
-		if (durationSec != null && (durationSec > properties.maxDurationSec() || durationSec < properties.minDurationSec())) {
-			throw new RejectedUpload("02", properties.minDurationSec() + "초~" + properties.maxDurationSec() / 60
-					+ "분 길이로 다시 찍어 주세요.");
+		// 길이는 위로 막지 않는다 (비용은 runGemini 에서 장면 수로 묶음). 너무 짧으면 짐을 볼 수 없어 막는다
+		if (durationSec != null && durationSec < properties.minDurationSec()) {
+			throw new RejectedUpload("02", properties.minDurationSec() + "초 이상 찍어 주세요.");
 		}
 		String id = newId();
 		String stored = id + "." + ext;
@@ -372,11 +372,18 @@ public class VideoAnalysisService {
 		RunOptions opt = options == null ? RunOptions.DEFAULT : options;
 		AnalysisRun run;
 		String thinking = properties.gemini().thinkingLevel();
-		// 실행 조건에 프레임이 없으면 설정의 기본 프레임
-		Double fps = opt.fps() != null ? opt.fps() : properties.gemini().videoFps();
+		// 실행 조건에 프레임이 없으면 설정의 기본 프레임 (12-02 고침: 전에는 설정값을 기록만 하고 Gemini 에는 보내지 않아 기본 1장으로 분석됐음)
+		Double requested = opt.fps() != null ? opt.fps() : properties.gemini().videoFps();
+		// 길이를 모르면(브라우저가 안 보냄 · 다시 분석) 파일에서 읽는다
+		Double duration = video.durationSec() != null ? video.durationSec() : VideoDuration.of(store.videoPath(video.storedName()));
+		if (video.durationSec() == null && duration != null) {
+			video = new AnalysisRun.Video(video.fileName(), video.sizeBytes(), duration, video.mimeType(), video.storedName(),
+					video.transfer());
+		}
+		Double fps = effectiveFps(requested, duration, properties.maxFrames());
 		try {
 			GeminiVideoClient.Response res = gemini.analyze(store.videoPath(video.storedName()), video.mimeType(),
-					AnalysisPrompt.build(opt.prompt(), catalog.snapshot().list()), opt.model(), opt.fps(), !opt.noFallback());
+					AnalysisPrompt.build(opt.prompt(), catalog.snapshot().list()), opt.model(), fps, !opt.noFallback());
 			AnalysisRun.Video sent = new AnalysisRun.Video(video.fileName(), video.sizeBytes(), video.durationSec(),
 					video.mimeType(), video.storedName(), res.transfer());
 			run = finish(id, baseId, "GEMINI", sent, res.model(), res.modelVersion(), thinking, opt.prompt(), fps, res.usage(), res.retries(),
@@ -387,6 +394,10 @@ public class VideoAnalysisService {
 			if (!primary.equals(res.model())) {
 				run = withWarning(run, "주 모델(" + primary + ")이 혼잡해 예비 모델(" + res.model()
 						+ ")로 분석했어요. 개수를 적게 세는 경향이 있어 다시 분석을 권장해요.");
+			}
+			if (requested != null && fps != null && fps < requested) {
+				run = withWarning(run, "영상이 길어(" + Math.round(duration) + "초) 초당 " + fps + "장으로 낮춰 분석했어요 (최대 "
+						+ properties.maxFrames() + "장). 빠르게 지나간 물건은 놓칠 수 있어요.");
 			}
 		} catch (GeminiException e) {
 			log.warn("영상 분석 실패 {}: {}", id, e.getMessage());
@@ -468,6 +479,23 @@ public class VideoAnalysisService {
 				.add(BigDecimal.valueOf((long) usage.outputTokens() + usage.thoughtsTokens()).multiply(m.outputPerMillion()))
 				.divide(BigDecimal.valueOf(1_000_000), 6, RoundingMode.HALF_UP);
 		return new AnalysisRun.Cost(m.inputPerMillion(), m.outputPerMillion(), p.currency(), p.asOf(), amount);
+	}
+
+	/**
+	 * 장면 수 상한: 초당 프레임 × 길이가 maxFrames 를 넘으면 maxFrames / 길이로 낮춘다 (소수 둘째 자리 내림, 최소 0.1).
+	 * 길이를 모르거나 기본 프레임이 없으면 그대로.
+	 */
+	static Double effectiveFps(Double fps, Double durationSec, int maxFrames) {
+		if (fps == null || fps <= 0 || durationSec == null || durationSec <= 0 || fps * durationSec <= maxFrames) {
+			return fps;
+		}
+		double lowered = Math.floor(maxFrames / durationSec * 100) / 100;
+		return Math.max(0.1, lowered);
+	}
+
+	/** 파일 한도를 넘었을 때 고객 안내 (분 단위 제한은 없으므로 화질 · 길이 중 고칠 수 있는 쪽을 알려 준다) */
+	public static String tooLargeMessage(int maxVideoMb) {
+		return "영상은 " + maxVideoMb + "MB까지 올릴 수 있어요. 화질을 FHD(1080p)로 바꾸거나 조금 더 짧게 찍어 주세요.";
 	}
 
 	private static String extension(String name) {

@@ -124,12 +124,11 @@ class VideoAnalysisFlowTest {
 	void uploadWithoutKeyIsRecordedAsFailure() throws Exception {
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "a.txt", "text/plain", new byte[] { 1 }))
 				.session(admin)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errorCode").value("01"));
+		// 길이는 위로 막지 않고(장면 수로 비용을 묶음), 5초보다 짧으면 막는다
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))
-				.param("durationSec", "999").session(admin)).andExpect(status().isBadRequest())
+				.param("durationSec", "2").session(admin)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errorCode").value("02"))
-				.andExpect(jsonPath("$.message").value("5초~10분 길이로 다시 찍어 주세요."));
-		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))
-				.param("durationSec", "2").session(admin)).andExpect(status().isBadRequest());
+				.andExpect(jsonPath("$.message").value("5초 이상 찍어 주세요."));
 		mvc.perform(multipart("/admin/video-analysis/videos").file(new MockMultipartFile("video", "room.mp4", "video/mp4", new byte[] { 1, 2 }))
 				.param("durationSec", "72.5").session(admin)).andExpect(status().isOk())
 				.andExpect(jsonPath("$.success").value(false))
