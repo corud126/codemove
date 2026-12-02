@@ -34,9 +34,9 @@ class GeminiSheetReaderFlowTest {
 				r.fromLadderFloor(), r.departureLadder(), r.toLadderFloor(), r.destinationLadder());
 		Quote q = new Quote();
 		QuoteService.Parsed parsed = quoteService.applySheet(q, f);
-		// 버린 식탁을 뺀 6개 품목, 벽걸이TV 옵션, 포장 · 6톤 · 이사비용 220만원
+		// 버린 식탁을 뺀 6개 품목, 벽걸이TV · LG워시타워 옵션, 포장 · 6톤 · 이사비용 220만원
 		assertThat(parsed.items()).hasSize(6);
-		assertThat(parsed.options()).hasSize(1);
+		assertThat(parsed.options()).hasSize(2); // 벽걸이TV · LG워시타워(10)
 		assertThat(q.getVolumeTon()).isEqualByComparingTo("6");
 		assertThat(q.getMovingCost()).isEqualTo(2_200_000L);
 	}

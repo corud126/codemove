@@ -27,7 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 수기 견적서 사진 읽기 (Gemini). 사진 → 정해진 JSON → SheetForm (확인 · 수정 화면 값).
  * - 종이 양식은 방별로 품목을 적지만 디지털 견적서는 분류(전자기기 · 가구 · 생활용품 · 기타)별 칸이라 분류로 다시 묶는다.
  * - 대표님 표기법(X 버림 · "5-" 최소 · "/" 1개 · 팬트리 칸 수 = 바구니)은 프롬프트(resources/quote/sheet-prompt.txt)에 있다.
- * - 버리는 품목(X)은 품목에 넣지 않고 비고에 남긴다. 디지털 옵션에 자리가 없는 것(삼성그랑데 · LG워시타워)도 비고로.
+ * - 버리는 품목(X)은 품목에 넣지 않고 비고에 남긴다. 옵션은 이름으로 10종(QUOTE_OPTION)에 맞추고, 그 밖의 것은 비고로.
  * - 형식이 맞지 않는 값(날짜 · 수량 · 금액 · 작업 시각)은 비워 두고 비고에 "확인" 으로 남긴다 → 확인 · 수정 화면에서 저장이 막히지 않게.
  * 키가 없거나 호출이 실패하면 null → 관리자가 직접 입력 (BlankSheetReader 와 같은 동작).
  */
@@ -36,8 +36,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class GeminiSheetReader implements SheetReader {
 
-	/** 디지털 견적서 옵션 순서 (공통코드 QUOTE_OPTION 01~08) */
-	static final List<String> OPTION_NAMES = List.of("피아노", "돌침대", "조립장", "벽걸이TV", "홈씨어터", "수작업", "안마의자", "에어컨");
+	/** 디지털 견적서 옵션 순서 (공통코드 QUOTE_OPTION 01~10) */
+	static final List<String> OPTION_NAMES = List.of("피아노", "돌침대", "조립장", "벽걸이TV", "홈씨어터", "수작업", "안마의자", "에어컨",
+			"삼성그랑데", "LG워시타워");
 	static final List<String> CATEGORIES = List.of("전자기기", "가구", "생활용품", "기타");
 	/** 작업 방식 (공통코드 PACK_TYPE 이름) */
 	static final Set<String> PACK_TYPES = Set.of("일반", "반포장", "보관", "포장");

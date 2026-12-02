@@ -59,11 +59,11 @@ public class QuoteService {
 	/** 문서 품목 칸 순서 → ITEM_CATEGORY: 전자기기 02 · 가구 01 · 생활용품 03 · 기타 04 */
 	static final List<String> SHEET_COLUMNS = List.of("02", "01", "03", "04");
 	private static final int MIN_ITEM_ROWS = 8;
-	/** 옵션 8종 선택 칸 이름 (QUOTE_OPTION 01~08 순서) */
+	/** 옵션 10종 선택 칸 이름 (QUOTE_OPTION 01~10 순서, 09 삼성그랑데 · 10 LG워시타워는 12-02 종이 견적서 양식에 맞춰 추가) */
 	static final List<String[]> OPTION_CHOICES = List.of(new String[] { "일반", "그랜드" },
 			new String[] { "분해", "조립" }, new String[] { "분해", "조립" }, new String[] { "탈착", "설치" },
 			new String[] { "분리", "설치" }, new String[] { "계단", "승강기" }, new String[] { "분리", "설치" },
-			new String[] { "탈착", "설치" });
+			new String[] { "탈착", "설치" }, new String[] { "분리", "설치" }, new String[] { "분리", "설치" });
 
 	private static final DateTimeFormatter YMD = DateTimeFormatter.ofPattern("yy.MM.dd");
 	private static final DateTimeFormatter YMD_HM = DateTimeFormatter.ofPattern("yy.MM.dd HH:mm");

@@ -6,7 +6,7 @@
         ?state=review 사진 인식 결과 확인·수정 | ?state=unrecognized 미인식 3칸(주황) + '확인이 필요한 항목' 요약
         ?state=pdf-review PDF 이름·연락처·견적일·총 비용 입력
         ?state=register 등록 (&source=pdf 이면 PDF 등록) | &picker=open 회원 연결 시트 | ?state=full-view 원본 사진 크게 보기 (&full=open 은 등록 단계 문서)
-  ERD: SOURCE_TYPE(사진/PDF 등록) · MEMBER_ID(선택) · CONTACT_NAME/PHONE · ESTIMATE_DATE · STATUS · TBL_QUOTE 본문 · TBL_QUOTE_ITEM(4그룹 고정, 수량+단위) · TBL_QUOTE_OPTION 8종
+  ERD: SOURCE_TYPE(사진/PDF 등록) · MEMBER_ID(선택) · CONTACT_NAME/PHONE · ESTIMATE_DATE · STATUS · TBL_QUOTE 본문 · TBL_QUOTE_ITEM(4그룹 고정, 수량+단위) · TBL_QUOTE_OPTION 10종
   model: reg (RegisterView — 세션의 등록 중인 내용, 첨부 단계·미리보기에서는 없음 → 예시 RegisterView.SAMPLE) · members (회원 연결 목록) · sheetView (사진 등록 단계 문서)
   첨부 · 읽기 · 미인식 확인 · 금액 계산 · 회원 연결 · 등록은 estimate.js 가 AdminEstimateController 로 보낸다 (미리보기에서는 모의 동작) */-->
 <html xmlns:th="http://www.thymeleaf.org" lang="ko"
@@ -229,11 +229,11 @@
           </div>
         </section>
 
-        <!--/* 옵션 8종 × 선택 2 + 비용 */-->
+        <!--/* 옵션 10종 × 선택 2 + 비용 */-->
         <section class="mt-3 rounded-[20px] bg-white p-5 shadow-[0_2px_12px_rgba(26,26,26,.05)]">
           <h3 class="text-[17px] font-bold text-[#1a1a1a]">옵션</h3>
           <div class="mt-2 divide-y divide-[#eef0ee]">
-            <div th:each="o : ${r.options}" data-option-row class="grid grid-cols-[68px_1fr_100px] items-center gap-2 py-2">
+            <div th:each="o : ${r.options}" data-option-row class="grid grid-cols-[80px_1fr_100px] items-center gap-2 py-2">
               <span class="text-[15px] font-semibold text-[#292929]" th:text="${o.name}">피아노</span>
               <span class="flex gap-1">
                 <button type="button" class="reg-toggle h-8 px-2.5 text-[13px]" th:attr="aria-pressed=${o.on1}" th:text="${o.choice1}">일반</button>
