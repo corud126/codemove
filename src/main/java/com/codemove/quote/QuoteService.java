@@ -80,7 +80,7 @@ public class QuoteService {
 	private final PriceCalculator priceCalculator;
 	private final QuoteFileStore fileStore;
 	/** 고객 견적 확정 마감: 이사 N일 전 (AvailabilityService 와 같은 설정) */
-	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:3}")
+	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:1}")
 	private int confirmDaysBefore;
 
 	/** 견적 관리 목록 행: 분류 · 이름 · 견적일(YY.MM.DD) */
@@ -415,7 +415,7 @@ public class QuoteService {
 		}
 		// 고객이 이사 N일 전까지 확정할 수 있어야 하므로, 그보다 가까운 작업일로는 승인하지 않는다 (견적 요청만)
 		if (SOURCE_REQUEST.equals(q.getSourceType()) && q.getWorkDate().isBefore(LocalDate.now().plusDays(confirmDaysBefore))) {
-			throw new IllegalStateException("고객은 이사 " + confirmDaysBefore + "일 전까지 확정할 수 있어요. 작업일을 고객과 다시 정해 주세요.");
+			throw new IllegalStateException("고객은 " + com.codemove.schedule.AvailabilityService.deadlineLabel(confirmDaysBefore) + "까지 확정할 수 있어요. 작업일을 고객과 다시 정해 주세요.");
 		}
 		q.setAdminId(adminId);
 		q.setExpiresAt(expiresAtFor(q));

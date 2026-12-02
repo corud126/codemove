@@ -40,11 +40,16 @@ public class AvailabilityService {
 	 * 고객 견적 확정 마감: 이사 N일 전(기본 3일)까지 (12-02 결정 — 인력 · 차량 · 포장 준비 기간).
 	 * 견적 요청 달력 · 관리자 승인 · 고객 확정 · 견적 만료가 모두 이 값을 따른다. 관리자 일정 변경은 내일 이후면 된다
 	 */
-	@Value("${codemove.quote.confirm-days-before:3}")
+	@Value("${codemove.quote.confirm-days-before:1}")
 	private int confirmDaysBefore;
 
 	public int confirmDaysBefore() {
 		return confirmDaysBefore;
+	}
+
+	/** 안내 문구용: 1 이면 "이사 전날", 그 밖은 "이사 N일 전" */
+	public static String deadlineLabel(int days) {
+		return days <= 1 ? "이사 전날" : "이사 " + days + "일 전";
 	}
 
 	/** 고객이 견적을 요청 · 확정할 수 있는 가장 이른 이사일 (오늘 + N일) */

@@ -73,7 +73,7 @@ public class ReservationService {
 			throw new IllegalStateException("이사 날짜가 정해지지 않아 확정할 수 없어요. 채팅 상담으로 날짜를 정해 주세요.");
 		}
 		if (q.getWorkDate().isBefore(availabilityService.earliestMoveDate())) {
-			throw new IllegalStateException("견적은 이사 " + availabilityService.confirmDaysBefore() + "일 전까지 확정할 수 있어요. 이사 날짜("
+			throw new IllegalStateException("견적은 " + AvailabilityService.deadlineLabel(availabilityService.confirmDaysBefore()) + "까지 확정할 수 있어요. 이사 날짜("
 					+ q.getWorkDate().format(DateTimeFormatter.ofPattern("M월 d일")) + ")를 채팅 상담으로 다시 정해 주세요.");
 		}
 		// 설정 행을 잠그고 다시 세어 동시에 확정해도 하루 최대 예약을 넘지 않게 (AvailabilityService, ERD Q18)

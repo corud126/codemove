@@ -149,9 +149,9 @@ class QuoteFlowTest {
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON).content(form(null)))
 				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("견적을 요청하려면 이사 날짜를 골라 주세요."));
 		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM TBL_MOVE_REQUEST WHERE MEMBER_ID = ?", Integer.class, memberId)).isZero();
-		// 이사 3일 전 안쪽 날짜도 요청할 수 없다 (확정 마감)
+		// 확정 마감(기본: 이사 전날) 안쪽 날짜(오늘)도 요청할 수 없다
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON)
-				.content(form(LocalDate.now().plusDays(2).toString()))).andExpect(status().isBadRequest());
+				.content(form(LocalDate.now().toString()))).andExpect(status().isBadRequest());
 	}
 
 	@Test

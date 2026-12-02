@@ -38,7 +38,7 @@ public class HistoryService {
 	private final ReservationService reservationService;
 	private final CodeService codeService;
 	/** 견적 확정 마감: 이사 N일 전 (만료 처리에 같이 씀) */
-	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:3}")
+	@org.springframework.beans.factory.annotation.Value("${codemove.quote.confirm-days-before:1}")
 	private int confirmDaysBefore;
 
 	/* ---------- 견적내역 ---------- */

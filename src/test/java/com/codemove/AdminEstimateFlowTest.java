@@ -79,7 +79,7 @@ class AdminEstimateFlowTest {
 	@Autowired
 	private com.codemove.schedule.AvailabilityService availabilityService;
 
-	/** 견적 요청에 쓸 예약 가능한 날 (이사 3일 전 마감보다 넉넉하게 10일 뒤부터) */
+	/** 견적 요청에 쓸 예약 가능한 날 (확정 마감보다 넉넉하게 10일 뒤부터) */
 	private String availableDate() {
 		for (int i = 10; i < 70; i++) {
 			java.time.LocalDate d = java.time.LocalDate.now().plusDays(i);
@@ -118,12 +118,12 @@ class AdminEstimateFlowTest {
 		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet(""))).andExpect(status().isOk());
 		mvc.perform(post(url + "/approve").session(admin)).andExpect(status().isConflict())
 				.andExpect(jsonPath("$.message").value("작업일을 입력해야 승인할 수 있어요."));
-		// 고객이 이사 3일 전까지 확정할 수 있어야 해서, 그보다 가까운 작업일로는 승인하지 않는다
-		String tomorrow = java.time.LocalDate.now().plusDays(1).format(java.time.format.DateTimeFormatter.ofPattern("yy.MM.dd"));
-		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet(tomorrow + " 10:00")))
+		// 고객이 확정 마감(기본: 이사 전날)까지 확정할 수 있어야 해서, 그보다 가까운 작업일(오늘)로는 승인하지 않는다
+		String today = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yy.MM.dd"));
+		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet(today + " 10:00")))
 				.andExpect(status().isOk());
 		mvc.perform(post(url + "/approve").session(admin)).andExpect(status().isConflict())
-				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("고객은 이사 3일 전까지")));
+				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("고객은 이사 전날까지")));
 
 		// 잘못된 작업 시각
 		mvc.perform(post(url).session(admin).contentType(MediaType.APPLICATION_JSON).content(sheet("26.12.20 09:00")))
