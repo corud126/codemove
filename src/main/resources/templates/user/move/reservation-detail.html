@@ -54,6 +54,18 @@
             <div><span th:text="'잔금 ' + ${r.balance}">잔금 369,000원</span><b>이사 당일 결제</b></div>
           </div>
         </div>
+        <!--/* 계약금 결제 대기: 입금 안내 (계좌이체 → 관리자가 입금 확인 후 결제 완료, 계좌는 codemove.payment.*) */-->
+        <div class="rd-pay-notice" th:if="${payment != null}">
+          <strong>계약금 입금 안내</strong>
+          <dl class="pay-guide-info">
+            <div th:if="${payment['account'] != null}"><dt>입금 계좌</dt><dd><b th:text="|${payment['bank']} ${payment['account']}|">농협 000-00-000000</b>
+              <span class="action pay-guide-copy" role="button" tabindex="0" th:attr="data-copy=${payment['account']}">복사</span></dd></div>
+            <div th:if="${payment['holder'] != null and payment['holder'] != ''}"><dt>예금주</dt><dd th:text="${payment['holder']}">예금주</dd></div>
+            <div><dt>입금 금액</dt><dd><b th:text="${r.deposit}">41,000원</b></dd></div>
+            <div><dt>입금자명</dt><dd th:text="${payment['depositor']}">홍길동</dd></div>
+            <div class="pay-guide-none" th:if="${payment['account'] == null}">입금 계좌는 채팅으로 안내해 드려요.</div>
+          </dl>
+        </div>
       </div>
 
       <div class="reservation-request-section">

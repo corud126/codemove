@@ -83,7 +83,7 @@ public class ReservationService {
 		notificationService.notifyAdmins(memberId, NotificationDetail.RESERVATION_CONFIRMED.code(), "예약 확정",
 				q.getContactName() + " 고객님이 견적을 확정해 예약이 생성되었습니다.", "/admin/reservations");
 		notificationService.notifyMember(memberId, NotificationDetail.RESERVATION_CONFIRMED.code(), "이사 예약이 확정되었어요",
-				"예약 내용과 계약금 결제 안내를 확인해 주세요.", "/reservations/" + reservation.getReservationId());
+				"예약 내용과 계약금 입금 안내를 확인해 주세요.", "/reservations/" + reservation.getReservationId());
 		return reservation.getReservationId();
 	}
 

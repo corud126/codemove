@@ -365,3 +365,18 @@
 .easy-mode .ed-doc-fit.action { width: 28px; height: 32px; }
 .easy-mode .ed-doc-fit svg { width: 20px; height: 20px; }
 .easy-mode .ed-doc-ok.action { min-height:  var(--button-xl); font-size: var(--font-20); }
+
+/* ── 계약금 입금 안내: 견적 확정 안내창(.pay-guide) · 예약 상세(.rd-pay-notice) — 계좌이체 후 관리자가 입금 확인 ── */
+.pay-guide-info { width: 100%; margin: var(--space-20) 0 0; padding: var(--space-14) var(--space-16); border-radius: var(--radius-14); background: var(--bg-subtle); box-sizing: border-box; text-align: left; }
+.pay-guide-info > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: 30px; }
+.pay-guide-info > div[hidden] { display: none; }
+.pay-guide-info dt { flex: none; color: var(--text-tertiary); font-size: var(--font-13); }
+.pay-guide-info dd { margin: 0; display: flex; align-items: center; gap: var(--space-8); color: var(--text-primary); font-size: var(--font-14); text-align: right; word-break: keep-all; }
+.pay-guide-info dd b { font-family: "Pretendard:Bold"; font-size: var(--font-15); }
+.pay-guide-copy.action { flex: none; padding: var(--space-2) var(--space-8); border-radius: var(--radius-8); background: var(--bg-default); color: var(--text-brand); font-size: var(--font-12); box-shadow: inset 0 0 0 1px var(--line); }
+.pay-guide-none { justify-content: center; color: var(--text-secondary); font-size: var(--font-13); }
+.rd-pay-notice { margin: 0 0 var(--space-20); }
+.rd-pay-notice > strong { display: block; color: var(--text-primary); font-family: "Pretendard:Bold"; font-size: var(--font-15); }
+.rd-pay-notice > .pay-guide-info { margin-top: var(--space-8); }
+.easy-mode .pay-guide-info dt, .easy-mode .pay-guide-info dd { font-size: var(--font-16); }
+.easy-mode .pay-guide-info dd b { font-size: var(--font-17); }

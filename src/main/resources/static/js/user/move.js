@@ -202,6 +202,35 @@
     });
   });
 
+  // ── 계좌번호 복사 (예약 상세 입금 안내) ──
+  document.querySelectorAll('[data-copy]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(el.dataset.copy); toast('계좌번호를 복사했어요'); } catch (_) { toast(el.dataset.copy); }
+    });
+  });
+
+  // ── 견적 확정 안내창: 예약 확정 + 계약금 입금 안내 (계좌이체 → 관리자가 입금 확인 후 결제 완료) ──
+  function showPayGuide(p, next) {
+    const layer = document.getElementById('payGuide');
+    if (!layer || !window.CodeMove) return false;
+    const set = (sel, v) => { const el = layer.querySelector(sel); if (el) el.textContent = v || ''; };
+    const hasAccount = !!p.account;
+    layer.querySelectorAll('[data-pay-account-row]').forEach((r) => { r.hidden = !hasAccount; });
+    layer.querySelector('[data-pay-none]').hidden = hasAccount;
+    set('[data-pay-account]', hasAccount ? `${p.bank} ${p.account}` : '');
+    set('[data-pay-holder]', p.holder);
+    set('[data-pay-amount]', p.amount);
+    set('[data-pay-depositor]', p.depositor);
+    const copy = layer.querySelector('[data-pay-copy]');
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(p.account); toast('계좌번호를 복사했어요'); } catch (_) { toast(p.account); }
+    };
+    // 확정된 견적 화면은 더 쓸 일이 없으므로 기록에서 빼고 예약 상세로
+    layer.querySelector('[data-pay-done]').onclick = (e) => { e.preventDefault(); location.replace(next); };
+    window.CodeMove.open(layer);
+    return true;
+  }
+
   // ── 견적 확정 → 예약 생성 ──
   document.querySelectorAll('[data-quote-confirm]').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
@@ -210,7 +239,8 @@
       btn.dataset.busy = '1';
       const result = await post(btn.dataset.quoteConfirm, { updatedAt: btn.dataset.updatedAt || '' });
       delete btn.dataset.busy;
-      if (result.ok && result.redirect) { location.href = result.redirect; return; }
+      if (result.ok && result.redirect && result.payment && showPayGuide(result.payment, result.redirect)) return;
+      if (result.ok && result.redirect) { location.replace(result.redirect); return; }
       toast(result.message || '잠시 후 다시 시도해 주세요.');
       if (result.message && result.message.startsWith('견적이 변경')) setTimeout(() => location.reload(), 1500);
     });

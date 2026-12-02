@@ -39,6 +39,7 @@ public class MoveController {
 	private final QuoteService quoteService;
 	private final ReservationService reservationService;
 	private final ReservationMapper reservationMapper;
+	private final com.codemove.reservation.PaymentAccount paymentAccount;
 
 	/** 내 이사: ?tab=booking|estimate|done, ?state=... */
 	@GetMapping("/move")
@@ -100,8 +101,13 @@ public class MoveController {
 			HttpSession session) {
 		LoginMember member = (LoginMember) session.getAttribute(HomeController.LOGIN_KEY);
 		try {
-			reservationService.confirmQuote(member.memberId(), id, updatedAt.isBlank() ? null : LocalDateTime.parse(updatedAt));
-			return ResponseEntity.ok(Map.of("redirect", "/move?tab=estimate"));
+			Long reservationId = reservationService.confirmQuote(member.memberId(), id,
+					updatedAt.isBlank() ? null : LocalDateTime.parse(updatedAt));
+			// 확정 안내창: 예약 확정 + 계약금 입금 안내 (계좌이체 → 관리자가 입금 확인 후 결제 완료), 닫으면 예약 상세로
+			Reservation r = reservationService.find(member.memberId(), reservationId);
+			String deposit = r == null ? "" : reservationService.view(r).deposit();
+			return ResponseEntity.ok(Map.of("redirect", "/reservations/" + reservationId, "payment",
+					paymentAccount.guide(deposit, member.name())));
 		} catch (DateTimeParseException | IllegalArgumentException e) {
 			return ResponseEntity.badRequest().body(Map.of("message", "견적을 찾을 수 없어요."));
 		} catch (IllegalStateException e) {
@@ -118,6 +124,10 @@ public class MoveController {
 			return "redirect:/move?tab=booking";
 		}
 		model.addAttribute("reservation", reservationService.view(reservation));
+		// 계약금 결제 대기인 예약 확정 건: 입금 안내
+		if ("01".equals(reservation.getStatus()) && "01".equals(reservation.getPayStatus())) {
+			model.addAttribute("payment", paymentAccount.guide(null, member.name()));
+		}
 		return "user/move/reservation-detail";
 	}
 

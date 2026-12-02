@@ -51,6 +51,12 @@ codemove:
     idle-end-minutes: 30
     upload-dir: uploads/chat
     max-file-mb: 10
+  # 계약금 입금 계좌 (계좌이체 → 관리자가 입금 확인 후 [결제 완료]). 실제 값은 application-local.yml 에 작성
+  #  비어 있으면 견적 확정 안내창 · 예약 상세에 "입금 계좌는 채팅으로 안내"만 보임
+  payment:
+    bank:
+    account:
+    holder:
   # 챗봇 AI: 등록된 답변으로 못 찾은 질문만 Gemini 가 답함 (키는 video-analysis.gemini.api-key 와 같음, 비어 있으면 AI 없이 기본 안내)
   #  업체 고유 내용은 등록 자료 · 고객 현황만 근거, 이사 일반 상식은 답함, 민감한 문의는 상담사 연결 안내 (chat/chatbot-prompt.txt)
   #  model: 글 답변이라 빠르고 싼 flash 계열 · timeout-sec: 채팅은 바로 답해야 해서 짧게

@@ -100,8 +100,11 @@ class UserQuoteFlowTest {
 
 		String updatedAt = jdbc.queryForObject("SELECT UPDATED_AT FROM TBL_QUOTE WHERE QUOTE_ID = ?", Timestamp.class, id)
 				.toLocalDateTime().toString();
+		// 확정 응답: 예약 상세로 + 계약금 입금 안내(금액 · 입금자명, 계좌는 설정에 있을 때만)
 		mvc.perform(post("/estimates/" + id + "/confirm").session(user).param("updatedAt", updatedAt))
-				.andExpect(status().isOk()).andExpect(jsonPath("$.redirect").value("/move?tab=estimate"));
+				.andExpect(status().isOk()).andExpect(jsonPath("$.redirect").value(org.hamcrest.Matchers.startsWith("/reservations/")))
+				.andExpect(jsonPath("$.payment.amount").value(org.hamcrest.Matchers.endsWith("원")))
+				.andExpect(jsonPath("$.payment.depositor").isNotEmpty());
 
 		assertThat(jdbc.queryForObject("SELECT STATUS FROM TBL_QUOTE WHERE QUOTE_ID = ?", String.class, id)).isEqualTo("03");
 		Map<String, Object> rsv = jdbc.queryForMap("SELECT R.* FROM TBL_RESERVATION R JOIN TBL_QUOTE Q ON Q.REQUEST_ID = R.REQUEST_ID WHERE Q.QUOTE_ID = ?", id);
@@ -109,6 +112,9 @@ class UserQuoteFlowTest {
 		assertThat(rsv.get("STATUS")).isEqualTo("01");
 		assertThat(rsv.get("PAY_STATUS")).isEqualTo("01");
 		assertThat(rsv.get("MOVE_TIME")).isEqualTo("10:00");
+		// 결제 대기 예약 상세: 계약금 입금 안내
+		mvc.perform(get("/reservations/" + rsv.get("RESERVATION_ID")).session(user)).andExpect(status().isOk())
+				.andExpect(content().string(containsString("계약금 입금 안내")));
 
 		// 두 번 확정할 수 없다
 		mvc.perform(post("/estimates/" + id + "/confirm").session(user).param("updatedAt", updatedAt))

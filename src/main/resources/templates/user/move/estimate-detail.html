@@ -219,6 +219,32 @@
       <div class="ed-doc-footer"><div class="action ed-doc-ok" role="button" tabindex="0" data-close>확인</div></div>
     </div>
   </div>
+
+  <!--/* 견적 확정 후: 예약 확정 + 계약금 입금 안내 (move.js 가 확정 응답의 payment 로 채워 연다, [예약 상세 보기]로 이동) */-->
+  <div id="payGuide" class="rd-cancel-layer" data-layer hidden>
+    <div class="rd-cancel-scrim"></div>
+    <div class="rd-cancel-sheet pay-guide" role="dialog" aria-modal="true" aria-labelledby="pay-guide-title">
+      <i class="rd-cancel-grabber" aria-hidden="true"></i>
+      <svg class="rd-cancel-icon" aria-hidden="true" viewBox="0 0 48 48" width="48" height="48">
+        <rect x="0" y="5" width="48" height="43" rx="12" fill="#eef1ea"/>
+        <path d="M12 5h24a12 12 0 0 1 12 12H0A12 12 0 0 1 12 5Z" fill="#346538"/>
+        <rect x="12.5" y="0" width="4" height="10" rx="2" fill="#2a3d2c"/>
+        <rect x="31.5" y="0" width="4" height="10" rx="2" fill="#2a3d2c"/>
+        <path d="m16 32 6 6 11-12" stroke="#346538" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <strong id="pay-guide-title">예약이 확정되었어요</strong>
+      <span>계약금을 입금해 주시면 확인 후 결제 완료로 알려드려요.</span>
+      <dl class="pay-guide-info">
+        <div data-pay-account-row><dt>입금 계좌</dt><dd><b data-pay-account></b>
+          <span class="action pay-guide-copy" role="button" tabindex="0" data-pay-copy>복사</span></dd></div>
+        <div data-pay-account-row><dt>예금주</dt><dd data-pay-holder></dd></div>
+        <div><dt>입금 금액</dt><dd><b data-pay-amount></b></dd></div>
+        <div><dt>입금자명</dt><dd data-pay-depositor></dd></div>
+        <div class="pay-guide-none" data-pay-none hidden>입금 계좌는 채팅으로 안내해 드려요.</div>
+      </dl>
+      <a class="action rd-cancel-keep" href="#" data-pay-done>예약 상세 보기</a>
+    </div>
+  </div>
 </div>
 <th:block th:replace="~{fragments/user-layout :: scripts}"></th:block>
 <script th:src="@{/js/user/move.js}"></script>
