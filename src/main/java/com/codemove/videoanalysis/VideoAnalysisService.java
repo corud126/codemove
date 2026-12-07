@@ -191,6 +191,12 @@ public class VideoAnalysisService {
 		return p == null ? null : runGemini(p.id(), baseId, p.video(), null, p.saveMs(), p.started(), options);
 	}
 
+	/** 반복 합치기 회차: 미리 올린 영상(shared)으로 분석만 */
+	private AnalysisRun rerun(String baseId, RunOptions options, GeminiVideoClient.Prepared shared) {
+		Prepared p = prepareRerun(baseId);
+		return p == null ? null : runGemini(p.id(), baseId, p.video(), null, p.saveMs(), p.started(), options, shared);
+	}
+
 	/** 원래 실행의 영상을 새 실행 ID 로 복사. 없으면 null */
 	private Prepared prepareRerun(String baseId) {
 		long started = System.currentTimeMillis();
@@ -279,9 +285,21 @@ public class VideoAnalysisService {
 		}
 		String id = newId();
 		submit(id, () -> {
+			// 영상은 한 번만 올려 n 회차가 함께 쓴다 (느린 회선에서 같은 영상을 n 번 올리면 시간 · 실패가 n 배, 2026-12-07)
+			GeminiVideoClient.Prepared shared;
+			try {
+				shared = gemini.prepare(store.videoPath(base.video().storedName()), base.video().mimeType());
+			} catch (GeminiException e) {
+				log.warn("반복 분석 영상 올리기 실패 {}: {}", id, e.getMessage());
+				store.save(finish(id, baseId, ENSEMBLE, base.video(), base.model(), "", base.thinkingLevel(),
+						options == null ? AnalysisPrompt.VERSION : options.prompt(), base.fps(), null, 0, null,
+						new AnalysisRun.Timings(null, null, null, null, null, null), System.currentTimeMillis(),
+						ERROR_CODE.getOrDefault(e.code(), "08"), e.getMessage()));
+				return;
+			}
 			List<java.util.concurrent.Future<AnalysisRun>> jobs = new java.util.ArrayList<>();
 			for (int i = 0; i < n; i++) {
-				jobs.add(repeatPool.submit(() -> rerun(baseId, options)));
+				jobs.add(repeatPool.submit(() -> rerun(baseId, options, shared)));
 			}
 			List<String> ok = new java.util.ArrayList<>();
 			for (java.util.concurrent.Future<AnalysisRun> j : jobs) {
@@ -294,6 +312,7 @@ public class VideoAnalysisService {
 					log.warn("반복 분석 회차 실패 {}: {}", id, e.getMessage());
 				}
 			}
+			gemini.release(shared);
 			if (ok.size() >= 2) {
 				ensemble(ok, strategy, id);
 			} else {
@@ -369,6 +388,12 @@ public class VideoAnalysisService {
 
 	private AnalysisRun runGemini(String id, String baseId, AnalysisRun.Video video, Long uploadMs, long saveMs, long started,
 			RunOptions options) {
+		return runGemini(id, baseId, video, uploadMs, saveMs, started, options, null);
+	}
+
+	/** shared: 반복 합치기에서 한 번 올린 영상을 함께 쓸 때 (null 이면 이 실행이 올리고 지운다) */
+	private AnalysisRun runGemini(String id, String baseId, AnalysisRun.Video video, Long uploadMs, long saveMs, long started,
+			RunOptions options, GeminiVideoClient.Prepared shared) {
 		RunOptions opt = options == null ? RunOptions.DEFAULT : options;
 		AnalysisRun run;
 		String thinking = properties.gemini().thinkingLevel();
@@ -382,8 +407,10 @@ public class VideoAnalysisService {
 		}
 		Double fps = effectiveFps(requested, duration, properties.maxFrames());
 		try {
-			GeminiVideoClient.Response res = gemini.analyze(store.videoPath(video.storedName()), video.mimeType(),
-					AnalysisPrompt.build(opt.prompt(), catalog.snapshot().list()), opt.model(), fps, !opt.noFallback());
+			String prompt = AnalysisPrompt.build(opt.prompt(), catalog.snapshot().list());
+			GeminiVideoClient.Response res = shared != null
+					? gemini.analyzePrepared(shared, prompt, opt.model(), fps, !opt.noFallback(), AnalysisPrompt.responseSchema())
+					: gemini.analyze(store.videoPath(video.storedName()), video.mimeType(), prompt, opt.model(), fps, !opt.noFallback());
 			AnalysisRun.Video sent = new AnalysisRun.Video(video.fileName(), video.sizeBytes(), video.durationSec(),
 					video.mimeType(), video.storedName(), res.transfer());
 			run = finish(id, baseId, "GEMINI", sent, res.model(), res.modelVersion(), thinking, opt.prompt(), fps, res.usage(), res.retries(),

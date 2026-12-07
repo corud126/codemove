@@ -107,6 +107,27 @@ public class GeminiVideoClient {
 	/** 응답 형식(responseSchema)을 직접 정하는 버전: 견적서 사진처럼 영상이 아닌 파일도 같은 방식으로 보낸다 (fps 는 null) */
 	public Response analyze(Path video, String mimeType, String prompt, String model, Double fps, boolean useFallback,
 			Map<String, Object> responseSchema) {
+		Prepared prepared = prepare(video, mimeType);
+		try {
+			return analyzePrepared(prepared, prompt, model, fps, useFallback, responseSchema);
+		} finally {
+			release(prepared);
+		}
+	}
+
+	/**
+	 * 보낼 준비가 된 영상: part(inline_data 또는 file_data) · remoteFile(Files API 파일 이름, 인라인이면 null) · uploadMs(업로드 + 처리 대기)
+	 * 같은 영상을 여러 번 분석할 때(반복 합치기) 한 번만 올려 함께 쓰고, 다 쓰면 release
+	 */
+	public record Prepared(Map<String, Object> part, String remoteFile, long uploadMs) {
+
+		public String transfer() {
+			return remoteFile == null ? "INLINE" : "FILE_API";
+		}
+	}
+
+	/** 14MB 이하는 인라인, 넘으면 Files API 로 나눠 올리고(재개 가능) 처리(ACTIVE)될 때까지 기다린다 */
+	public Prepared prepare(Path video, String mimeType) {
 		if (!config.enabled()) {
 			throw new GeminiException("NO_KEY", "Gemini API 키가 설정되지 않았어요.", 0);
 		}
@@ -117,28 +138,39 @@ public class GeminiVideoClient {
 			throw new GeminiException("IO", "영상 파일을 읽지 못했어요: " + e.getMessage(), 0);
 		}
 		long uploadStart = System.currentTimeMillis();
-		String remoteFile = null;
-		Map<String, Object> videoPart;
 		if (size <= INLINE_MAX_BYTES) {
 			try {
-				videoPart = Map.of("inline_data",
-						Map.of("mime_type", mimeType, "data", Base64.getEncoder().encodeToString(Files.readAllBytes(video))));
+				return new Prepared(Map.of("inline_data",
+						Map.of("mime_type", mimeType, "data", Base64.getEncoder().encodeToString(Files.readAllBytes(video)))), null, 0);
 			} catch (IOException e) {
 				throw new GeminiException("IO", "영상 파일을 읽지 못했어요: " + e.getMessage(), 0);
 			}
-		} else {
-			Map<?, ?> file = uploadFile(video, mimeType, size);
-			remoteFile = String.valueOf(file.get("name"));
-			waitActive(remoteFile, file);
-			videoPart = Map.of("file_data", Map.of("mime_type", mimeType, "file_uri", String.valueOf(file.get("uri"))));
 		}
-		long fileUploadMs = remoteFile == null ? 0 : System.currentTimeMillis() - uploadStart;
+		Map<?, ?> file = uploadFile(video, mimeType, size);
+		String remoteFile = String.valueOf(file.get("name"));
+		waitActive(remoteFile, file);
+		return new Prepared(Map.of("file_data", Map.of("mime_type", mimeType, "file_uri", String.valueOf(file.get("uri")))), remoteFile,
+				System.currentTimeMillis() - uploadStart);
+	}
+
+	/** Files API 에 올린 파일을 지운다 (인라인이면 할 일 없음) */
+	public void release(Prepared prepared) {
+		if (prepared != null && prepared.remoteFile() != null) {
+			deleteQuietly(prepared.remoteFile());
+		}
+	}
+
+	/** 준비된 영상으로 분석만 (올린 파일은 지우지 않음 — 호출한 쪽이 release) */
+	public Response analyzePrepared(Prepared prepared, String prompt, String model, Double fps, boolean useFallback,
+			Map<String, Object> responseSchema) {
+		Map<String, Object> videoPart = prepared.part();
+		String remoteFile = prepared.remoteFile();
+		long fileUploadMs = prepared.uploadMs();
 		if (fps != null && fps > 0) {
 			Map<String, Object> withFps = new LinkedHashMap<>(videoPart);
 			withFps.put("video_metadata", Map.of("fps", fps));
 			videoPart = withFps;
 		}
-		try {
 			Map<String, Object> generation = new LinkedHashMap<>();
 			generation.put("temperature", 0);
 			generation.put("responseMimeType", "application/json");
@@ -174,37 +206,87 @@ public class GeminiVideoClient {
 				}
 			}
 			throw last;
-		} finally {
-			if (remoteFile != null) {
-				deleteQuietly(remoteFile);
-			}
-		}
 	}
 
-	/** Files API 재개 가능 업로드: 시작 요청으로 업로드 주소를 받고, 파일을 한 번에 올리며 마무리 */
+	/** 나눠 올리는 크기 (Files API 는 256KB 의 배수) */
+	static final int CHUNK_BYTES = 8 * 1024 * 1024;
+	/** 한 조각이 연결 끊김 등으로 실패했을 때 이어 올리기를 시도하는 횟수 */
+	static final int CHUNK_RETRIES = 5;
+
+	/**
+	 * Files API 재개 가능 업로드: 시작 요청으로 업로드 주소를 받고, 8MB 씩 나눠 올리며 마지막 조각에서 마무리.
+	 * 조각 하나가 끊기면(느린 휴대폰 · 와이파이, 2026-12-07 300~500MB 한 번에 올리기가 20초 만에 연결 초기화로 실패) 서버가 받은 위치를 물어
+	 * 그 뒤부터 다시 올린다 (조각마다 최대 CHUNK_RETRIES 번)
+	 */
 	private Map<?, ?> uploadFile(Path video, String mimeType, long size) {
 		String uploadBase = config.baseUrl().replaceFirst("/v1beta$", "/upload/v1beta") + "/files";
+		String uploadUrl;
 		try {
 			ResponseEntity<Void> start = restClient.post().uri(uploadBase).header("x-goog-api-key", config.apiKey())
 					.header("X-Goog-Upload-Protocol", "resumable").header("X-Goog-Upload-Command", "start")
 					.header("X-Goog-Upload-Header-Content-Length", String.valueOf(size))
 					.header("X-Goog-Upload-Header-Content-Type", mimeType).contentType(MediaType.APPLICATION_JSON)
 					.body(Map.of("file", Map.of("display_name", video.getFileName().toString()))).retrieve().toBodilessEntity();
-			String uploadUrl = start.getHeaders().getFirst("X-Goog-Upload-URL");
-			if (uploadUrl == null) {
-				throw new GeminiException("FILE", "업로드 주소를 받지 못했어요.", 0);
-			}
-			Map<String, Object> res = restClient.post().uri(java.net.URI.create(uploadUrl)).header("X-Goog-Upload-Offset", "0")
-					.header("X-Goog-Upload-Command", "upload, finalize").contentLength(size)
-					.contentType(MediaType.parseMediaType(mimeType)).body(new FileSystemResource(video)).retrieve().body(JSON);
-			if (res == null || !(res.get("file") instanceof Map<?, ?> file) || file.get("name") == null) {
-				throw new GeminiException("FILE", "업로드 응답에 파일 정보가 없어요: " + res, 0);
-			}
-			return file;
+			uploadUrl = start.getHeaders().getFirst("X-Goog-Upload-URL");
 		} catch (HttpStatusCodeException e) {
-			throw new GeminiException("FILE", "영상 업로드 실패 " + e.getStatusCode().value() + ": " + shorten(e.getResponseBodyAsString()), 0);
+			throw new GeminiException("FILE", "영상 업로드 시작 실패 " + e.getStatusCode().value() + ": " + shorten(e.getResponseBodyAsString()), 0);
 		} catch (ResourceAccessException e) {
 			throw new GeminiException("NETWORK", "영상 업로드 연결 실패: " + e.getMessage(), 0);
+		}
+		if (uploadUrl == null) {
+			throw new GeminiException("FILE", "업로드 주소를 받지 못했어요.", 0);
+		}
+		java.net.URI uri = java.net.URI.create(uploadUrl);
+		long offset = 0;
+		int failures = 0;
+		try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(video, java.nio.file.StandardOpenOption.READ)) {
+			while (true) {
+				int length = (int) Math.min(CHUNK_BYTES, size - offset);
+				boolean last = offset + length >= size;
+				java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(length);
+				while (buf.hasRemaining() && ch.read(buf, offset + buf.position()) >= 0) {
+					// 끝까지 읽기
+				}
+				try {
+					ResponseEntity<Map<String, Object>> res = restClient.post().uri(uri).header("X-Goog-Upload-Offset", String.valueOf(offset))
+							.header("X-Goog-Upload-Command", last ? "upload, finalize" : "upload").contentLength(length)
+							.contentType(MediaType.parseMediaType(mimeType)).body(buf.array()).retrieve().toEntity(JSON);
+					if (last) {
+						Map<String, Object> body = res.getBody();
+						if (body == null || !(body.get("file") instanceof Map<?, ?> file) || file.get("name") == null) {
+							throw new GeminiException("FILE", "업로드 응답에 파일 정보가 없어요: " + body, 0);
+						}
+						return file;
+					}
+					offset += length;
+					failures = 0;
+				} catch (HttpStatusCodeException e) {
+					if (e.getStatusCode().value() < 500 || ++failures > CHUNK_RETRIES) {
+						throw new GeminiException("FILE", "영상 업로드 실패 " + e.getStatusCode().value() + ": " + shorten(e.getResponseBodyAsString()), 0);
+					}
+					offset = resumeOffset(uri, offset);
+				} catch (ResourceAccessException e) {
+					if (++failures > CHUNK_RETRIES) {
+						throw new GeminiException("NETWORK", "영상 업로드 연결 실패(" + CHUNK_RETRIES + "번 이어 올리기 실패): " + e.getMessage(), 0);
+					}
+					log.info("영상 업로드 끊김 ({}/{}MB), 이어 올리기 {}회", offset / 1048576, size / 1048576, failures);
+					sleep(1000L << Math.min(failures - 1, 4));
+					offset = resumeOffset(uri, offset);
+				}
+			}
+		} catch (IOException e) {
+			throw new GeminiException("IO", "영상 파일을 읽지 못했어요: " + e.getMessage(), 0);
+		}
+	}
+
+	/** 끊긴 뒤 서버가 받은 크기 (query). 묻지 못하면 마지막으로 성공한 위치부터 */
+	private long resumeOffset(java.net.URI uri, long fallback) {
+		try {
+			ResponseEntity<Void> q = restClient.post().uri(uri).header("X-Goog-Upload-Command", "query").retrieve().toBodilessEntity();
+			String received = q.getHeaders().getFirst("X-Goog-Upload-Size-Received");
+			return received == null ? fallback : Long.parseLong(received);
+		} catch (RestClientException | NumberFormatException e) {
+			return fallback;
 		}
 	}
 
