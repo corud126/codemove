@@ -52,6 +52,13 @@ class GeminiSheetReaderTest {
 		assertThat(f.transports().get(1).from()).isTrue();
 		assertThat(f.workMethod()).isEqualTo("포장");
 		assertThat(f.volume()).isEqualTo("6톤");
+		// 이사물량 칸에 차 대수만 적고 트럭 구성을 따로 적은 경우 → 트럭 톤 합계
+		assertThat(GeminiSheetReader.truckTons("5톤 1대 1톤 1대")).isEqualTo("6");
+		assertThat(GeminiSheetReader.truckTons("2.5톤 2대")).isEqualTo("5");
+		assertThat(GeminiSheetReader.truckTons("없음")).isNull();
+		SheetForm two = GeminiSheetReader.toForm(SAMPLE.replace("\"volume_ton\":\"6\"", "\"volume_ton\":\"2\""));
+		assertThat(two.volume()).isEqualTo("6톤");
+		assertThat(two.note()).contains("트럭 합계 6톤");
 		assertThat(f.movingCost()).isEqualTo("2200000"); // "220만원" → 원 단위
 		assertThat(GeminiSheetReader.money("1,500,000원")).isEqualTo("1500000");
 		assertThat(GeminiSheetReader.money("150만")).isEqualTo("1500000");

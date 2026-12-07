@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 관리자 견적서 등록 SCR-A-003/004 (과거 수기 견적서를 사진·PDF 로 등록, ERD Q3).
- * 흐름: 첨부(attach) → 사진은 읽기(read, AI 연동 전이라 빈 칸) → 확인·수정(review / reviewPdf, 검증만) → 등록(register).
+ * 흐름: 첨부(attach) → 사진은 읽기(read, GeminiSheetReader 가 칸을 채움 · 키가 없거나 실패하면 빈 칸) → 확인·수정(review / reviewPdf, 검증만) → 등록(register).
  * 등록 중인 내용은 컨트롤러가 세션(RegisterDraft)에 둔다. 만료 규칙은 견적 요청(01)에만 있어 등록 견적은 만료 시각이 없다.
  * 입력이 잘못되면 화면에 보여줄 문구로 IllegalArgumentException, 단계가 맞지 않으면 IllegalStateException.
  */

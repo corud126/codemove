@@ -31,7 +31,9 @@ public class HybridChatbotEngine implements ChatbotEngine {
 	static final Pattern HUMAN = Pattern.compile(".*(상담사|상담원|사람이랑|사람과|직원|사장님|대표님|통화|전화\\s*(해|주|드|가능|번호)).*");
 	/** 민감한 문의 → 답은 하되 상담사 연결을 맨 앞에 */
 	static final Pattern SENSITIVE = Pattern.compile(
-			".*(파손|깨졌|깨진|부서|망가|긁|흠집|분실|잃어|없어졌|보상|배상|환불|취소|위약|깎|할인|가격\\s*조정|비싸|불만|항의|화나|짜증|신고|사고|다쳤|일정\\s*변경|날짜\\s*변경|날짜를?\\s*바꾸).*");
+			".*(파손|깨졌|깨진|부서|망가|긁|흠집|분실|잃어|없어졌|보상|배상|환불|취소|위약|깎|할인|가격\\s*조정|비싸|불만|항의|화나|짜증|신고|사고|다쳤"
+					// 일정 변경: "날짜를 다음 주로 바꾸고 싶어요"처럼 사이에 다른 말이 들어가도 (12-07 실험에서 놓침)
+					+ "|(일정|날짜|이사일|시간).{0,12}(변경|바꾸|바꿔|옮기|옮겨|미루|미뤄|당기|당겨)).*");
 
 	private final ScenarioChatbotEngine scenario;
 	private final ChatbotAiClient ai;
@@ -88,7 +90,7 @@ public class HybridChatbotEngine implements ChatbotEngine {
 	}
 
 	String prompt(Question q) {
-		String knowledge = scenario.knowledge();
+		String knowledge = scenario.knowledge(q.text());
 		return template.replace("{{KNOWLEDGE}}", knowledge.isBlank() ? "(등록된 안내 없음)" : knowledge)
 				.replace("{{MEMBER}}", scenario.memberContext(q.memberId()))
 				.replace("{{QUESTION}}", q.text() == null ? "" : q.text());

@@ -74,27 +74,51 @@ public class ScenarioChatbotEngine implements ChatbotEngine {
 				bestScore = score;
 			}
 		}
-		return best != null ? answerTopic(best, bestEntry, q) : null;
+		// 직접 입력은 로어북 키워드가 하나 이상 맞아야 등록 답으로 본다.
+		// 주제 제목 낱말만 맞으면("이사" 등) 처음 하는 말만 나가 엉뚱해지므로(12-07 실험: "부산 장거리 이사" → 준비 체크리스트) AI 로 넘긴다
+		return bestEntry != null ? answerTopic(best, bestEntry, q) : null;
 	}
 
+	/** AI 에 넘길 등록 답 수 (질문과 가까운 것만 보내 속도 · 비용을 줄임, 12-07: 전부 보내면 5,700토큰 · 11~13초) */
+	static final int KNOWLEDGE_LIMIT = 6;
+
 	/**
-	 * AI 에 넘길 등록 자료: 사용 중인 안내형 주제의 제목 · 처음 하는 말 · 로어북 내용 (예약 · 견적 조회 주제는 고객 현황으로 따로)
+	 * AI 에 넘길 등록 자료: 안내형 주제 제목 목록 + 질문과 글자 두 개씩(2-gram) 가장 많이 겹치는 로어북 KNOWLEDGE_LIMIT 개.
+	 * (예약 · 견적 조회 주제는 고객 현황으로 따로)
 	 */
-	String knowledge() {
-		StringBuilder sb = new StringBuilder();
+	String knowledge(String question) {
+		List<String> grams = bigrams(normalize(question));
+		List<String> titles = new ArrayList<>();
+		List<Map.Entry<Integer, String>> scored = new ArrayList<>();
 		for (ChatbotTopic t : activeTopics()) {
 			if (!ChatbotTopic.GUIDE.equals(t.getTopicType())) {
 				continue;
 			}
-			sb.append("■ ").append(t.getTitle()).append('\n');
-			if (t.getIntro() != null && !t.getIntro().isBlank()) {
-				sb.append(t.getIntro()).append('\n');
-			}
+			titles.add(t.getTitle());
 			for (Lorebook lb : t.getLorebooks()) {
-				sb.append("- [").append(lb.getKeywords()).append("] ").append(lb.getContent()).append('\n');
+				String hay = normalize(lb.getKeywords() + " " + lb.getContent());
+				int s = (int) grams.stream().filter(hay::contains).count();
+				if (s > 0) {
+					scored.add(Map.entry(s, "- (" + t.getTitle() + ") " + lb.getContent()));
+				}
 			}
 		}
+		scored.sort((x, y) -> y.getKey() - x.getKey());
+		StringBuilder sb = new StringBuilder("안내 주제: ").append(String.join(" · ", titles)).append('\n');
+		scored.stream().limit(KNOWLEDGE_LIMIT).forEach(e -> sb.append(e.getValue()).append('\n'));
 		return sb.toString();
+	}
+
+	/** "손없는날" → [손없, 없는, 는날] (중복 제외) */
+	static List<String> bigrams(String s) {
+		List<String> out = new ArrayList<>();
+		for (int i = 0; i + 2 <= s.length(); i++) {
+			String g = s.substring(i, i + 2);
+			if (!out.contains(g) && !g.matches(".*[?!.,~].*")) {
+				out.add(g);
+			}
+		}
+		return out;
 	}
 
 	/** AI 에 넘길 고객 현황: 본인 예약 · 견적 상태 (이름 · 연락처 · 상세 주소는 빼고 구 단위만) */

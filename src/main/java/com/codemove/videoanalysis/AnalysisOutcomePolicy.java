@@ -38,8 +38,9 @@ public class AnalysisOutcomePolicy {
 			String adminLabel, int attemptsUsed, int attemptsLeft) {
 	}
 
-	static final List<String> SHOOTING_TIPS = List.of("1~3분 길이로 찍어 주세요.", "불을 모두 켜고 찍어 주세요.",
-			"방마다 천천히 한 바퀴 돌며 찍어 주세요.", "문이 닫힌 수납장 · 붙박이장은 열어서 보여 주세요.");
+	// 길이는 안내하지 않는다 (12-07: 실제 고객 영상 1분~5분 37초, "1~3분"은 근거가 없고 짐을 덜 찍게 만듦)
+	static final List<String> SHOOTING_TIPS = List.of("불을 모두 켜고 찍어 주세요.",
+			"방마다 천천히 한 바퀴 돌며 빠짐없이 찍어 주세요.", "문이 닫힌 수납장 · 붙박이장은 열어서 보여 주세요.");
 
 	private final int maxRetries;
 	private final int minItems;

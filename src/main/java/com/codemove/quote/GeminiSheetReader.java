@@ -169,6 +169,14 @@ public class GeminiSheetReader implements SheetReader {
 		String ton = text(r.get("volume_ton")).replaceAll("[^0-9.]", "");
 		if (!text(r.get("truck_note")).isEmpty()) {
 			notes.add("트럭 " + text(r.get("truck_note")));
+			// 대표님 표기: 이사물량 칸에 차 대수("2")를 쓰고 옆에 "5톤 1대 1톤 1대"를 적기도 함 → 트럭 톤 합계를 이사물량으로
+			String sum = truckTons(text(r.get("truck_note")));
+			if (sum != null && !sum.equals(ton)) {
+				if (!ton.isEmpty()) {
+					notes.add("이사물량 칸 \"" + ton + "\" → 트럭 합계 " + sum + "톤");
+				}
+				ton = sum;
+			}
 		}
 		String moving = money(r.get("moving_cost"));
 		String total = money(r.get("total_cost"));
@@ -234,7 +242,10 @@ public class GeminiSheetReader implements SheetReader {
 		root.put("options", Map.of("type", "ARRAY", "items", obj(option, List.of("name"))));
 		root.put("transports", obj(transports, List.of()));
 		root.put("unreadable", Map.of("type", "ARRAY", "items", str()));
-		return obj(root, List.of("items"));
+		// 칸을 빼먹지 않게 주요 칸은 필수 (읽을 수 없으면 빈 문자열 + unreadable). 12-07 실험: 필수가 아니면 AI 가 출발지 · 날짜 · 금액을 통째로 빼먹음
+		return obj(root, List.of("customer", "phone", "origin", "destination", "estimate_date", "move_date", "move_time", "transport_date",
+				"volume_ton", "truck_note", "moving_cost", "total_cost", "from_ladder_floor", "from_ladder_cost", "to_ladder_floor",
+				"to_ladder_cost", "note", "items", "options", "transports", "unreadable"));
 	}
 
 	private static Map<String, Object> obj(Map<String, Object> props, List<String> required) {
@@ -249,6 +260,21 @@ public class GeminiSheetReader implements SheetReader {
 
 	private static Map<String, Object> str() {
 		return Map.of("type", "STRING");
+	}
+
+	private static final Pattern TRUCK = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*톤\\s*(\\d+)?\\s*대?");
+
+	/** "5톤 1대 1톤 1대" → "6", "2.5톤 2대" → "5". 트럭 구성이 없으면 null */
+	static String truckTons(String note) {
+		Matcher m = TRUCK.matcher(note == null ? "" : note);
+		java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+		boolean found = false;
+		while (m.find()) {
+			int count = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
+			sum = sum.add(new java.math.BigDecimal(m.group(1)).multiply(java.math.BigDecimal.valueOf(count)));
+			found = true;
+		}
+		return found ? sum.stripTrailingZeros().toPlainString() : null;
 	}
 
 	/** YY.MM.DD 로 맞춤 (26.6.5 → 26.06.05), 아니면 빈 값 */

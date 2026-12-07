@@ -30,7 +30,7 @@ class HybridChatbotEngineTest {
 		scenario = mock(ScenarioChatbotEngine.class);
 		ai = mock(ChatbotAiClient.class);
 		when(scenario.fallback()).thenReturn(fallback);
-		when(scenario.knowledge()).thenReturn("■ 운영 시간\n평일 9시~18시\n");
+		when(scenario.knowledge(any())).thenReturn("■ 운영 시간\n평일 9시~18시\n");
 		when(scenario.memberContext(any())).thenReturn("예약: 없음");
 		engine = new HybridChatbotEngine(scenario, ai);
 	}
