@@ -166,14 +166,17 @@ public final class HouseholdCheck {
 		}
 		// H7 안 보인 공간
 		// (여러 번 합친 결과는 회차마다 적은 곳이 겹치므로 고객 질문은 MAX_UNSEEN 개까지)
+		// 비슷한 말("주방 냉장고 안" · "주방 냉장고 내부" …)은 한 번만 묻는다 (12-07 실제 집: 합친 결과에 같은 곳이 3번 나옴)
 		int unseen = 0;
+		List<String> asked = new ArrayList<>();
 		for (String u : st.unseenAreas()) {
-			if (u.matches(".*(화장실|욕실|현관).*")) {
+			if (u.matches(".*(화장실|욕실|현관).*") || asked.stream().anyMatch(a -> similar(a, u))) {
 				continue;
 			}
 			if (++unseen > MAX_UNSEEN) {
 				break;
 			}
+			asked.add(u);
 			f.add(new Finding("H7", Level.INFO, u, "AI 가 잘 보지 못한 곳: " + u, u + "에 옮길 짐이 있나요?", null, null));
 		}
 		Confidence c = confidence(items, f, st);
@@ -245,6 +248,37 @@ public final class HouseholdCheck {
 		}
 		int s = (int) Math.max(0, Math.min(100, Math.round(score)));
 		return new Confidence(s, s >= 80 ? "높음" : s >= 60 ? "보통" : "낮음", List.copyOf(reasons));
+	}
+
+	/**
+	 * 같은 곳을 말하는지: 괄호 안 설명 · 공백 · "안/내부/쪽" 같은 말을 빼고, 한쪽이 다른 쪽을 포함하거나
+	 * 글자 두 개씩(2-gram) 60% 이상 겹치면 같은 곳
+	 */
+	static boolean similar(String a, String b) {
+		String x = core(a);
+		String y = core(b);
+		if (x.isEmpty() || y.isEmpty()) {
+			return x.equals(y);
+		}
+		if (x.contains(y) || y.contains(x)) {
+			return true;
+		}
+		java.util.Set<String> gx = grams(x);
+		java.util.Set<String> gy = grams(y);
+		long common = gx.stream().filter(gy::contains).count();
+		return common * 10 >= Math.min(gx.size(), gy.size()) * 6L;
+	}
+
+	private static String core(String s) {
+		return s == null ? "" : s.replaceAll("\\([^)]*\\)", "").replaceAll("[\\s·,.]", "").replaceAll("(내부|안쪽|안|쪽|일부|주변)$", "");
+	}
+
+	private static java.util.Set<String> grams(String s) {
+		java.util.Set<String> g = new java.util.HashSet<>();
+		for (int i = 0; i + 2 <= s.length(); i++) {
+			g.add(s.substring(i, i + 2));
+		}
+		return g;
 	}
 
 	/** 공간 이름 비교용 (공백 · 괄호 무시) */

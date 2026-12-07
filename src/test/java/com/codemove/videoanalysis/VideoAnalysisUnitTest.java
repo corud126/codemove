@@ -389,4 +389,16 @@ class VideoAnalysisUnitTest {
 		java.nio.file.Files.write(junk, new byte[] { 1, 2, 3 });
 		assertThat(VideoDuration.of(junk)).isNull();
 	}
+
+	@Test
+	void similarUnseenAreasAreAskedOnce() {
+		// 12-07 실제 집: 3회 합친 결과에 같은 곳이 말만 조금씩 달라 3번 나옴
+		assertThat(HouseholdCheck.similar("주방 냉장고 안", "주방 냉장고 내부")).isTrue();
+		assertThat(HouseholdCheck.similar("안방 붙박이장 안", "안방 붙박이장(문 닫힘)")).isTrue();
+		assertThat(HouseholdCheck.similar("주방 냉장고", "작은방 책장")).isFalse();
+		var state = new AiResultParser.VideoState(List.of(), "전체", List.of("주방 냉장고 안", "주방 냉장고 내부", "주방 냉장고 안쪽", "작은방 책장"));
+		var report = HouseholdCheck.check(ItemMappingService.map(List.of(ai("TV", "02", 1, "", "거실")), TABLE), List.of("거실"), state);
+		assertThat(report.findings()).filteredOn(x -> x.code().equals("H7")).extracting(HouseholdCheck.Finding::item)
+				.containsExactly("주방 냉장고 안", "작은방 책장");
+	}
 }
