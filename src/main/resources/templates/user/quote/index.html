@@ -18,7 +18,7 @@
 <body>
 <div class="app-shell">
   <div class="screen flow-screen quote-screen" id="quote"
-       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-earliest=${earliest}, data-max-video-mb=${maxVideoMb ?: 500}">
+       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-earliest=${earliest}, data-max-video-mb=${maxVideoMb ?: 500}, data-resume-video=${resumeVideo}">
     <div class="flow-head">
       <a class="action back q-back" th:href="@{/}" data-q-back aria-label="뒤로 가기">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="m15 5-7 7 7 7" stroke="#292929" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -127,7 +127,7 @@
       <section class="q-step" data-q-step="2" hidden>
         <div data-q-analysis="analyzing">
           <h1 class="flow-title">AI가 영상을 분석하고 있어요</h1>
-          <p class="flow-subtitle">촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.</p>
+          <p class="flow-subtitle" data-q-analyzing-sub>촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.</p>
           <div class="analysis-card q-analysis">
             <div class="scan-box">
               <svg class="q-scan-truck" aria-hidden="true" viewBox="0 0 190 190">
@@ -148,7 +148,9 @@
 
         <div data-q-analysis="done" hidden>
           <h1 class="flow-title">AI가 짐을 찾았어요</h1>
-          <p class="flow-subtitle">품목을 눌러 크기와 수량을 고칠 수 있어요.</p>
+          <p class="flow-subtitle" data-q-done-sub>품목을 눌러 크기와 수량을 고칠 수 있어요.</p>
+          <!--/* AI 분석 확인 질문 (HouseholdCheck: 안 보인 공간 · 개수 확인 등). 질문이 없으면 숨김 */-->
+          <div class="q-check" data-q-questions hidden><strong>이것도 확인해 주세요</strong><ul></ul></div>
           <div class="q-items-head">
             <strong>총 <span data-q-total-count>18</span>개 품목</strong>
             <b><span data-q-total-cbm>12.8</span><small>CBM</small></b>

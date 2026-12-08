@@ -80,7 +80,7 @@ class QuoteFlowTest {
 				.session(session))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.fileName").value("우리집.mp4"));
 		mvc.perform(post("/quote/analyze").session(session))
-				.andExpect(status().isOk())
+				.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("DONE")) // 테스트는 Gemini 키가 없어 더미로 바로 끝남
 				.andExpect(jsonPath("$.items[0].name").value("냉장고"))
 				.andExpect(jsonPath("$.items[0].size").value("중형"))
 				.andExpect(jsonPath("$.items[2].review").value(true));
@@ -167,6 +167,11 @@ class QuoteFlowTest {
 		// 동영상이 아닌 파일
 		mvc.perform(multipart("/quote/video").file(new MockMultipartFile("video", "a.txt", "text/plain", new byte[] { 1 }))
 				.session(session)).andExpect(status().isBadRequest());
+		// 분석이 받지 않는 동영상 형식 (mp4 · mov · webm 만)
+		mvc.perform(multipart("/quote/video").file(new MockMultipartFile("video", "a.avi", "video/x-msvideo", new byte[] { 1 }))
+				.session(session)).andExpect(status().isBadRequest());
+		// 분석 시작 전 상태 조회
+		mvc.perform(get("/quote/analyze/status").session(session)).andExpect(status().isBadRequest());
 		uploadAndAnalyze();
 		// 지난 날짜
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON)

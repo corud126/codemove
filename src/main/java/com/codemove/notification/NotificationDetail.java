@@ -35,7 +35,9 @@ public enum NotificationDetail {
 	/** 신규 가입 — 관리자 */
 	MEMBER_JOINED("14", NotificationDetail.ADMIN_WORK, "default", "user", false),
 	/** 상담 답변 도착 — 회원 */
-	CHAT_REPLY("15", NotificationDetail.MY_MOVE, "default", "chat", false);
+	CHAT_REPLY("15", NotificationDetail.MY_MOVE, "default", "chat", false),
+	/** 견적 요청 영상 AI 분석 끝남 (화면을 떠난 고객에게) — 회원 */
+	ANALYSIS_DONE("16", NotificationDetail.MY_MOVE, "estimate", "document", false);
 
 	/** NTF_TYPE 01 내 이사 (사용자 알림 '내 이사' 탭) */
 	public static final String MY_MOVE = "01";

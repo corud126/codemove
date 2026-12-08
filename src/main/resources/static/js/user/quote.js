@@ -244,19 +244,73 @@
     speak();
   }
 
-  /* AI 분석 (POST /quote/analyze). 분석 화면이 너무 짧게 스치지 않도록 최소 1.2초 보여준다 */
-  async function analyze() {
-    const [result] = await Promise.all([postJson('/quote/analyze', {}), new Promise((r) => { analysisTimer = setTimeout(r, 1200); })]);
+  /*
+   * AI 분석 (POST /quote/analyze → 분석 중이면 GET /quote/analyze/status 를 몇 초마다).
+   * 실제 분석은 몇 분 걸려 화면을 떠나도 되고, 끝나면 알림 → /quote 로 돌아오면 이어서 본다.
+   * 분석 화면이 너무 짧게 스치지 않도록 최소 1.2초 보여준다.
+   */
+  const POLL_MS = 4000;
+  const ANALYZING_SUB = '촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.';
+  const DONE_SUB = '품목을 눌러 크기와 수량을 고칠 수 있어요.';
+  async function analyze(again) {
+    const [result] = await Promise.all([postJson(`/quote/analyze${again ? '?again=true' : ''}`, {}),
+      new Promise((r) => { analysisTimer = setTimeout(r, 1200); })]);
+    handleAnalysis(result);
+  }
+  async function pollAnalysis() {
+    if (state.step !== 2 || state.analysis === 'done') return;
+    handleAnalysis(await request('/quote/analyze/status'));
+  }
+  function handleAnalysis(result) {
     if (state.step !== 2) return;
-    if (!result.ok) {
-      alert(result.message || '영상을 분석하지 못했어요. 다시 시도해 주세요.');
+    if (!result.ok || result.state === 'MISSING') {
+      alert(result.message || '영상을 분석하지 못했어요. 다시 올려 주세요.');
       go(1);
       return;
     }
+    if (result.state === 'RUNNING') {
+      $('[data-q-analyzing-sub]', root).textContent = '몇 분 걸릴 수 있어요. 화면을 나가도 분석이 끝나면 알림으로 알려 드려요.';
+      analysisTimer = setTimeout(pollAnalysis, POLL_MS);
+      return;
+    }
+    $('[data-q-analyzing-sub]', root).textContent = ANALYZING_SUB;
+    const outcome = result.outcome;
+    if (result.state === 'FAILED') {
+      analysisFailed(outcome);
+      return;
+    }
     state.items = result.items.map((it) => newItem(it.name, it.size, it.count, it.review, it.aiIndex));
+    // 일부만 보였거나 확인 필요가 많으면 안내 문구를 바꾸고, 확인 질문을 함께 보여 준다
+    $('[data-q-done-sub]', root).textContent = outcome && outcome.type === 'PARTIAL' ? outcome.message : DONE_SUB;
+    const questions = result.questions || [];
+    const box = $('[data-q-questions]', root);
+    $('ul', box).replaceChildren(...questions.map((q) => Object.assign(document.createElement('li'), { textContent: q })));
+    box.hidden = !questions.length;
     state.analysis = 'done';
     render();
     speak();
+  }
+  /* 다시 찍기(영상 품질 · 짐 안 보임) → 1단계, 나중에 다시(분석이 몰림) → 다시 분석, 횟수를 다 쓰면 품목 직접 입력 */
+  function analysisFailed(outcome) {
+    const o = outcome || { title: '영상을 분석하지 못했어요', message: '다시 올려 주세요.', tips: [], actions: [] };
+    const tips = (o.tips || []).length ? `\n\n${o.tips.map((t) => `· ${t}`).join('\n')}` : '';
+    const keys = (o.actions || []).map((a) => a.key);
+    if (keys.includes('reanalyze') && confirm(`${o.title}\n${o.message}\n\n지금 다시 분석할까요?`)) {
+      analyze(true);
+      return;
+    }
+    if (keys.includes('manual') && !keys.includes('reanalyze') && !keys.includes('retake')) {
+      alert(`${o.title}\n${o.message}`);
+      state.items = [];
+      $('[data-q-done-sub]', root).textContent = '빠진 품목 추가하기로 짐을 넣어 주세요.';
+      $('[data-q-questions]', root).hidden = true;
+      state.analysis = 'done';
+      render();
+      return;
+    }
+    alert(`${o.title}\n${o.message}${tips}`);
+    state.video = '';
+    go(1);
   }
 
   /* ── 1. 영상 업로드 (POST /quote/video) ── */
@@ -783,8 +837,12 @@
     preset(2, '');
   } else if (PREVIEW) {
     preset(Math.min(TOTAL, Math.max(1, parseInt(params.get('step'), 10) || 1)), params.get('state') || '');
+  } else if (root.dataset.resumeVideo) {
+    // 분석 중 화면을 떠났다가(알림 링크) 돌아옴: 2단계에서 이어서 (서버 세션의 분석 상태를 다시 물음)
+    state.video = root.dataset.resumeVideo;
+    go(2);
   } else {
-    render(); // 실제 요청은 항상 1단계 영상 올리기부터
+    render(); // 실제 요청은 1단계 영상 올리기부터
   }
   speak();
 })();

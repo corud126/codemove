@@ -424,3 +424,10 @@
 .q-success-easy .easy-success-primary, .q-success-easy .easy-success-home { text-decoration: none; }
 .q-success-easy .easy-success-home { min-height: 40px; }
 .q-success-easy[hidden], .q-success[hidden] { display: none; }
+
+/* AI 분석 확인 질문 */
+.q-check { margin-top: var(--space-20); padding: var(--space-16); border-radius: var(--radius-14); background: var(--bg-subtle); }
+.q-check strong { display: block; color: var(--text-primary); font-family: "Pretendard:Bold"; font-size: var(--font-14); }
+.q-check ul { margin: var(--space-8) 0 0; padding-left: var(--space-18); }
+.q-check li { color: var(--text-secondary); font-size: var(--font-14); line-height: 1.5; }
+.q-check li + li { margin-top: var(--space-4); }

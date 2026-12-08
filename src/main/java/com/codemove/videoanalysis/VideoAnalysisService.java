@@ -106,6 +106,36 @@ public class VideoAnalysisService {
 		return p.id();
 	}
 
+	/**
+	 * 고객 견적 요청: 이미 저장된 영상(source)을 실행 폴더로 복사해 기본 조건으로 비동기 분석한다.
+	 * 끝나면(성공 · 실패 모두) onDone 에 기록을 넘긴다. 형식이 맞지 않으면 RejectedUpload
+	 */
+	public String startFile(Path source, String fileName, java.util.function.Consumer<AnalysisRun> onDone) {
+		long started = System.currentTimeMillis();
+		String ext = extension(fileName);
+		if (!properties.allowedExtensions().contains(ext) || !MIME.containsKey(ext)) {
+			throw new RejectedUpload("01", "동영상 파일만 올릴 수 있어요 (" + String.join(" · ", properties.allowedExtensions()) + ").");
+		}
+		String id = newId();
+		String stored = id + "." + ext;
+		long size;
+		try {
+			Files.copy(source, store.videoDir().resolve(stored));
+			size = Files.size(source);
+		} catch (IOException e) {
+			throw new IllegalStateException("영상을 저장하지 못했어요.", e);
+		}
+		AnalysisRun.Video video = new AnalysisRun.Video(fileName, size, null, MIME.get(ext), stored, null);
+		long saveMs = System.currentTimeMillis() - started;
+		submit(id, () -> {
+			AnalysisRun run = runGemini(id, null, video, null, saveMs, started, RunOptions.DEFAULT);
+			if (onDone != null) {
+				onDone.accept(run);
+			}
+		});
+		return id;
+	}
+
 	/** 비동기 다시 분석. 원래 실행 · 영상이 없으면 null */
 	public String startRerun(String baseId, RunOptions options) {
 		Prepared p = prepareRerun(baseId);
