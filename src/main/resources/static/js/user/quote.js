@@ -192,13 +192,18 @@
     const seq = ++estimateSeq;
     const result = await postJson('/quote/estimate', payload());
     if (seq !== estimateSeq || !result.ok) return;
-    $('[data-q-price]', root).textContent = result.min === result.max ? won(result.amount) : `${won(result.min)} ~ ${won(result.max)}`;
+    const range = result.min !== result.max;
+    $('[data-q-price]', root).textContent = range ? `${won(result.min)} ~ ${won(result.max)}` : won(result.amount);
+    $('.q-estimate-price', root).classList.toggle('is-range', range);
     $('[data-q-sum-items]', root).textContent = `${result.count}개 · ${fmt(Number(result.cbm))} CBM`;
   }
 
   function renderSummary() {
     const unknown = state.dateUnknown || !state.date;
-    if (PREVIEW) $('[data-q-price]', root).textContent = unknown ? '400,000 ~ 480,000' : '410,000';
+    if (PREVIEW) {
+      $('[data-q-price]', root).textContent = unknown ? '400,000 ~ 480,000' : '410,000';
+      $('.q-estimate-price', root).classList.toggle('is-range', unknown);
+    }
     else { $('[data-q-price]', root).textContent = '-'; loadEstimate(); }
     $('[data-q-sum-date]', root).hidden = unknown;
     $('[data-q-sum-date-pick]', root).hidden = !unknown;

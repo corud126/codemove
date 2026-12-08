@@ -364,6 +364,11 @@
 .easy-mode .q-estimate-price { height: 94px; padding-top: var(--space-26); }
 .easy-mode .q-estimate-price strong { font-size: var(--font-32); line-height: 46px; letter-spacing: 0; }
 .easy-mode .q-estimate-price span { font-size: var(--font-24); }
+/* 예상 금액이 범위(최소 ~ 최대)일 때: 한 줄에 들어가게 글자를 줄이고, 좁은 화면에서는 줄을 바꿔도 초록 칸이 늘어나게 */
+.q-estimate-price.is-range { height: auto; min-height: 91px; padding-bottom: var(--space-20); flex-wrap: wrap; }
+.q-estimate-price.is-range strong { font-size: var(--font-22); line-height: 34px; letter-spacing: 0; white-space: nowrap; }
+.q-estimate-price.is-range span { font-size: var(--font-18); }
+.easy-mode .q-estimate-price.is-range strong { font-size: var(--font-24); line-height: 36px; }
 .easy-mode .q-estimate-rows > div { min-height: 62px; }
 .easy-mode .q-estimate-rows > div:first-child { min-height: 64px; }
 .easy-mode .q-estimate-rows dt { font-size: var(--font-15); }

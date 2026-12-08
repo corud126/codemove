@@ -145,11 +145,11 @@ public final class HouseholdCheck {
 			}
 		}
 		if (!big.isEmpty()) {
-			String list = String.join(" · ", big.entrySet().stream().map(e -> e.getKey() + " " + e.getValue() + "개").toList());
+			String list = String.join(" · ", big.entrySet().stream().map(e -> e.getKey() + " " + e.getValue() + "개").toList()); // 항상 "…N개"로 끝나 조사는 '를'
 			boolean heavy = allCbm.signum() > 0 && bigCbm.divide(allCbm, 4, RoundingMode.HALF_UP).doubleValue() >= BIG_FURNITURE_SHARE;
 			f.add(new Finding("H8", heavy ? Level.CHECK : Level.INFO, WARDROBE,
 					list + " (" + bigCbm.setScale(1, RoundingMode.HALF_UP) + "㎥): 붙박이이거나 두고 가는 가구면 빼야 해서 톤이 줄 수 있어요.",
-					list + "을 모두 가져가시나요? 붙박이 · 두고 가는 가구는 빼 주세요.", null, null));
+					list + "를 모두 가져가시나요? 붙박이 · 두고 가는 가구는 빼 주세요.", null, null));
 		}
 		// H6 품목이 없는 공간
 		Set<String> occupied = new LinkedHashSet<>();
