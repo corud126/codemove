@@ -4,12 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 큰따옴표로 감싼 칸(쉼표 · 줄바꿈 · "" 포함)을 지원하는 최소 CSV 읽기. 앞의 UTF-8 BOM 은 건너뛴다 */
-final class CsvReader {
+public final class CsvReader {
 
 	private CsvReader() {
 	}
 
-	static List<List<String>> read(String text) {
+	public static List<List<String>> read(String text) {
 		String s = text.startsWith("﻿") ? text.substring(1) : text;
 		List<List<String>> rows = new ArrayList<>();
 		List<String> row = new ArrayList<>();

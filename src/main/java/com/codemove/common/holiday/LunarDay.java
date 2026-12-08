@@ -9,7 +9,7 @@ import java.time.ZoneOffset;
  * 한국 시각(UTC+9) 기준 합삭(신월) 날짜를 음력 1일로 본다. 합삭 시각은 Meeus 「Astronomical Algorithms」 49장 식(오차 약 1분).
  * 손 없는 날은 표시만 하고 휴무가 아니라서 근사 계산으로 충분하다.
  */
-final class LunarDay {
+public final class LunarDay {
 
 	private static final double SYNODIC = 29.530588861;
 	/** 2000-01-06 합삭 (JDE) */
@@ -41,7 +41,7 @@ final class LunarDay {
 	}
 
 	/** 손 없는 날: 음력 9 · 10 · 19 · 20 · 29 · 30일 */
-	static boolean isNoMoveDay(LocalDate date) {
+	public static boolean isNoMoveDay(LocalDate date) {
 		int d = of(date);
 		return d % 10 == 9 || d % 10 == 0;
 	}

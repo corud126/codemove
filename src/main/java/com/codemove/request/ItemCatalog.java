@@ -8,9 +8,13 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import com.codemove.videoanalysis.ItemStandard;
+import com.codemove.videoanalysis.ItemStandardCatalog;
+
 /**
- * 이삿짐 표준 부피 (중형 1개 기준 CBM) · 카테고리 · 아이콘.
- * 품목 선택 시트 목록과 quote.js 의 부피 계산이 이 표를 함께 쓴다 (화면에는 data 로 내려보냄).
+ * 품목 이름 · 카테고리 · 아이콘 (선택 시트 목록).
+ * 부피는 품목기준표(ItemStandardCatalog, 영상 분석과 같은 표)의 품목 · 크기별 CBM 을 쓴다 (quote.js 에도 같은 값을 내려보냄).
+ * 기준표가 없거나 그 크기가 없으면 아래 예전 값(중형 1개 기준 CBM × 크기 계수)으로 본다.
  * 표에 없는 이름(AI 가 낸 낯선 품목)은 기타 · 0.5 CBM 으로 본다.
  */
 @Component
@@ -27,8 +31,10 @@ public class ItemCatalog {
 	}
 
 	private final Map<String, Item> items = new LinkedHashMap<>();
+	private final ItemStandardCatalog standards;
 
-	public ItemCatalog() {
+	public ItemCatalog(ItemStandardCatalog standards) {
+		this.standards = standards;
 		// 01 가구
 		add("침대", "01", "item-bed", 2.4);
 		add("소파", "01", "item-sofa", 2.1);
@@ -82,8 +88,16 @@ public class ItemCatalog {
 
 	/** 수량을 반영한 총 부피 (소수 둘째 자리 반올림, VOLUME NUMBER(5,2)) */
 	public BigDecimal volume(String name, String sizeCode, int quantity) {
-		return BigDecimal.valueOf(find(name).baseCbm()).multiply(SIZE_FACTOR.get(sizeCode))
-				.multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);
+		return unitCbm(name, sizeCode).multiply(BigDecimal.valueOf(quantity)).setScale(2, RoundingMode.HALF_UP);
+	}
+
+	/** 1개 부피: 기준표 값, 없으면 예전 값 × 크기 계수 */
+	BigDecimal unitCbm(String name, String sizeCode) {
+		ItemStandard s = standards == null ? null : standards.find(name, sizeCode);
+		if (s != null && s.cbm() != null) {
+			return s.cbm();
+		}
+		return BigDecimal.valueOf(find(name).baseCbm()).multiply(SIZE_FACTOR.get(sizeCode));
 	}
 
 	/** 선택 시트 목록: 카테고리 코드 → 품목 이름 */
@@ -94,10 +108,15 @@ public class ItemCatalog {
 		return byCategory;
 	}
 
-	/** quote.js 용: 이름 → [아이콘, 기준 CBM, 카테고리] */
+	/** quote.js 용: 이름 → [아이콘, 예전 중형 CBM, 카테고리, {소형 · 중형 · 대형: 1개 CBM}] */
 	public Map<String, List<Object>> forScript() {
 		Map<String, List<Object>> map = new LinkedHashMap<>();
-		items.values().forEach(i -> map.put(i.name(), List.of(i.icon(), i.baseCbm(), i.category())));
+		items.values().forEach(i -> {
+			Map<String, Double> sizes = new LinkedHashMap<>();
+			SIZE_FACTOR.keySet().stream().sorted()
+					.forEach(code -> sizes.put(ItemStandard.sizeLabel(code), unitCbm(i.name(), code).doubleValue()));
+			map.put(i.name(), List.of(i.icon(), i.baseCbm(), i.category(), sizes));
+		});
 		return map;
 	}
 }

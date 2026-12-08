@@ -49,7 +49,7 @@
   ];
   const VOICE_GUIDE_DONE = '영상 분석이 끝났습니다. 찾은 짐 목록을 확인해주세요. 정보가 다르면 품목을 눌러 수정하고, 빠진 짐은 빠진 품목 추가하기를 누르세요.';
 
-  /* 품목 카탈로그: 이름 → [아이콘, 중형 1개 기준 CBM, 카테고리] — 서버 표(ItemCatalog)를 받고, 미리보기에서는 아래 기본값 */
+  /* 품목 카탈로그: 이름 → [아이콘, 예전 중형 CBM, 카테고리, {소형 · 중형 · 대형: 1개 CBM(품목기준표)}] — 서버 표(ItemCatalog)를 받고, 미리보기에서는 아래 기본값 */
   const CATALOG = window.QUOTE_CATALOG || {
     냉장고: ['item-fridge', 1.8], 김치냉장고: ['item-fridge', 0.9], 침대: ['item-bed', 2.4], 소파: ['item-sofa', 2.1],
     이사박스: ['item-box', 4.6 / 13], 세탁기: ['item-washer', 1.2], 건조기: ['item-washer', 1.0],
@@ -71,8 +71,8 @@
 
   /* aiIndex: AI 인식 결과 순번 (사용자가 추가한 품목은 null) — 제출 때 신뢰도·출처를 찾는 데 쓴다 */
   const newItem = (name, size, count, review, aiIndex = null) => {
-    const [icon, base] = catalog(name);
-    return { name, size, count, base, icon, review: !!review, aiIndex };
+    const [icon, base, , sizes] = catalog(name);
+    return { name, size, count, base, sizes, icon, review: !!review, aiIndex };
   };
 
   const state = {
@@ -97,7 +97,7 @@
   const mode = () => (window.CodeMove && CodeMove.mode ? CodeMove.mode() : 'standard');
   const open = (sel) => { const el = $(sel); if (el) el.hidden = false; };
   const close = (sel) => { const el = $(sel); if (el) el.hidden = true; };
-  const cbmOf = (it) => it.base * SIZE_FACTOR[it.size] * it.count;
+  const cbmOf = (it) => (it.sizes && it.sizes[it.size] != null ? it.sizes[it.size] : it.base * SIZE_FACTOR[it.size]) * it.count;
   const fmt = (n) => n.toFixed(1);
   const dateLabel = (d) => `${d.m + 1}월 ${d.d}일 (${WEEKDAYS[new Date(d.y, d.m, d.d).getDay()]})`;
 
@@ -186,20 +186,20 @@
     };
   }
 
-  /* 예상 금액: 서버 계산 (날짜 미정이면 범위) */
+  /* 예상 금액: 서버 계산 (요금표 최소~최대, 날짜가 있으면 할증 포함) */
   let estimateSeq = 0;
-  async function loadEstimate(unknown) {
+  async function loadEstimate() {
     const seq = ++estimateSeq;
     const result = await postJson('/quote/estimate', payload());
     if (seq !== estimateSeq || !result.ok) return;
-    $('[data-q-price]', root).textContent = unknown ? `${won(result.min)} ~ ${won(result.max)}` : won(result.amount);
+    $('[data-q-price]', root).textContent = result.min === result.max ? won(result.amount) : `${won(result.min)} ~ ${won(result.max)}`;
     $('[data-q-sum-items]', root).textContent = `${result.count}개 · ${fmt(Number(result.cbm))} CBM`;
   }
 
   function renderSummary() {
     const unknown = state.dateUnknown || !state.date;
     if (PREVIEW) $('[data-q-price]', root).textContent = unknown ? '400,000 ~ 480,000' : '410,000';
-    else { $('[data-q-price]', root).textContent = '-'; loadEstimate(unknown); }
+    else { $('[data-q-price]', root).textContent = '-'; loadEstimate(); }
     $('[data-q-sum-date]', root).hidden = unknown;
     $('[data-q-sum-date-pick]', root).hidden = !unknown;
     if (!unknown) {
@@ -396,9 +396,9 @@
     const pick = e.target.closest('[data-q-pick]');
     if (!pick) return;
     const name = pick.dataset.qPick;
-    const [icon, base] = catalog(name);
+    const [icon, base, , sizes] = catalog(name);
     if (pickMode === 'type') {
-      Object.assign(draft, { name, icon, base });
+      Object.assign(draft, { name, icon, base, sizes });
     } else {
       draft = newItem(name, '중형', 1);
       draftIndex = -1;
@@ -774,7 +774,10 @@
     // 부피는 화면용 임시 품목표가 아니라 기준표 값(standardCbm, 품목 줄 합계)으로 보여 준다
     state.items = window.QUOTE_AI_PREVIEW.map((it) => {
       const item = newItem(it.name, it.size, it.count, it.review, it.aiIndex);
-      if (it.standardCbm != null && it.count > 0 && SIZE_FACTOR[item.size]) item.base = Number(it.standardCbm) / (SIZE_FACTOR[item.size] * it.count);
+      if (it.standardCbm != null && it.count > 0 && SIZE_FACTOR[item.size]) {
+        item.sizes = null;
+        item.base = Number(it.standardCbm) / (SIZE_FACTOR[item.size] * it.count);
+      }
       return item;
     });
     preset(2, '');

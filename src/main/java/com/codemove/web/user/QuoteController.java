@@ -25,6 +25,7 @@ import com.codemove.common.code.CodeService;
 import com.codemove.member.LoginMember;
 import com.codemove.request.ItemCatalog;
 import com.codemove.request.MoveRequestService;
+import com.codemove.request.PriceCalculator;
 import com.codemove.request.QuoteForm;
 import com.codemove.request.QuoteProperties;
 import com.codemove.request.QuoteSession;
@@ -150,15 +151,26 @@ public class QuoteController {
 		}
 	}
 
-	/** 6단계: 예상 금액 */
+	/** 6단계: 예상 금액 (최소~최대) · 짐 톤 · 트럭 구성 · 예상 거리(km, 모르면 null) · 날짜 할증 */
 	@PostMapping("/quote/estimate")
 	@ResponseBody
 	public ResponseEntity<Map<String, Object>> estimate(@RequestBody QuoteForm form, HttpSession session) {
 		try {
 			MoveRequestService.Calculation calc = requestService.calculate(form,
 					(QuoteSession) session.getAttribute(QuoteSession.KEY));
-			return ResponseEntity.ok(Map.of("amount", calc.estimate().amount(), "min", calc.estimate().min(),
-					"max", calc.estimate().max(), "count", calc.count(), "cbm", calc.cbm()));
+			PriceCalculator.Estimate e = calc.estimate();
+			Map<String, Object> body = new LinkedHashMap<>();
+			body.put("amount", e.amount());
+			body.put("min", e.min());
+			body.put("max", e.max());
+			body.put("count", calc.count());
+			body.put("cbm", calc.cbm());
+			body.put("ton", e.ton());
+			body.put("trucks", e.trucks());
+			body.put("km", e.km());
+			body.put("surcharge", e.surcharge());
+			body.put("surchargePercent", e.surchargePercent());
+			return ResponseEntity.ok(body);
 		} catch (IllegalArgumentException e) {
 			return fail(HttpStatus.BAD_REQUEST, e.getMessage());
 		}
