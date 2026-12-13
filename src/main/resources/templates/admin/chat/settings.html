@@ -20,7 +20,7 @@
        th:attr="data-state=${state}, data-live=${setting != null}, data-delay=${setting != null ? setting.delayMessage : null}, data-away=${setting != null ? setting.awayMessage : null}">
     <!--/* 1행: 뒤로(→ 채팅 목록) · 페이지 제목 */-->
     <div class="relative z-20 box-content flex h-9 shrink-0 items-center gap-1 bg-[#f7f8f6] px-4 pb-3 pt-5 transition-shadow" data-scroll-head>
-      <a th:href="@{/admin/chats}" aria-label="채팅 목록으로 돌아가기"
+      <a th:href="@{/admin/chats}" data-back="true" aria-label="뒤로 가기"
          class="-ml-2 grid h-9 w-9 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
         <svg class="icon" width="24" height="24"><use th:href="${ic} + '#i-chevronLeft'"/></svg>
       </a>

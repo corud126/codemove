@@ -19,6 +19,9 @@
   const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
   const TODAY = PREVIEW ? new Date(2026, 1, 16) // 캡처 기준일: 2026년 2월 16일 이후 선택 가능
     : (([y, m, d]) => new Date(y, m - 1, d))(root.dataset.today.split('-').map(Number));
+  // 고를 수 있는 가장 이른 이사일 (견적은 이사 N일 전까지 확정 → 서버가 오늘 + N일을 준다)
+  const EARLIEST = PREVIEW || !root.dataset.earliest ? null
+    : (([y, m, d]) => new Date(y, m - 1, d))(root.dataset.earliest.split('-').map(Number));
   const won = (n) => Number(n).toLocaleString('ko-KR');
 
   /* 서버 요청: 응답 JSON 에 ok(성공 여부)를 붙여 돌려준다 */
@@ -46,7 +49,7 @@
   ];
   const VOICE_GUIDE_DONE = '영상 분석이 끝났습니다. 찾은 짐 목록을 확인해주세요. 정보가 다르면 품목을 눌러 수정하고, 빠진 짐은 빠진 품목 추가하기를 누르세요.';
 
-  /* 품목 카탈로그: 이름 → [아이콘, 중형 1개 기준 CBM, 카테고리] — 서버 표(ItemCatalog)를 받고, 미리보기에서는 아래 기본값 */
+  /* 품목 카탈로그: 이름 → [아이콘, 예전 중형 CBM, 카테고리, {소형 · 중형 · 대형: 1개 CBM(품목기준표)}] — 서버 표(ItemCatalog)를 받고, 미리보기에서는 아래 기본값 */
   const CATALOG = window.QUOTE_CATALOG || {
     냉장고: ['item-fridge', 1.8], 김치냉장고: ['item-fridge', 0.9], 침대: ['item-bed', 2.4], 소파: ['item-sofa', 2.1],
     이사박스: ['item-box', 4.6 / 13], 세탁기: ['item-washer', 1.2], 건조기: ['item-washer', 1.0],
@@ -68,8 +71,8 @@
 
   /* aiIndex: AI 인식 결과 순번 (사용자가 추가한 품목은 null) — 제출 때 신뢰도·출처를 찾는 데 쓴다 */
   const newItem = (name, size, count, review, aiIndex = null) => {
-    const [icon, base] = catalog(name);
-    return { name, size, count, base, icon, review: !!review, aiIndex };
+    const [icon, base, , sizes] = catalog(name);
+    return { name, size, count, base, sizes, icon, review: !!review, aiIndex };
   };
 
   const state = {
@@ -94,7 +97,7 @@
   const mode = () => (window.CodeMove && CodeMove.mode ? CodeMove.mode() : 'standard');
   const open = (sel) => { const el = $(sel); if (el) el.hidden = false; };
   const close = (sel) => { const el = $(sel); if (el) el.hidden = true; };
-  const cbmOf = (it) => it.base * SIZE_FACTOR[it.size] * it.count;
+  const cbmOf = (it) => (it.sizes && it.sizes[it.size] != null ? it.sizes[it.size] : it.base * SIZE_FACTOR[it.size]) * it.count;
   const fmt = (n) => n.toFixed(1);
   const dateLabel = (d) => `${d.m + 1}월 ${d.d}일 (${WEEKDAYS[new Date(d.y, d.m, d.d).getDay()]})`;
 
@@ -116,6 +119,8 @@
     $('[data-q-stepno]', root).textContent = `${state.step}/${TOTAL}`;
     const next = $('[data-q-next]', root);
     next.textContent = NEXT_LABELS[mode() === 'easy' ? 'easy' : 'standard'][state.step - 1];
+    // 날짜 미정으로 예상 금액을 본 뒤에는 요청 전에 날짜를 고르게 한다
+    if (state.step === TOTAL && (state.dateUnknown || !state.date)) next.textContent = '날짜 고르고 견적 요청';
     next.disabled = !canNext();
     next.classList.toggle('primary', canNext());
   }
@@ -181,20 +186,25 @@
     };
   }
 
-  /* 예상 금액: 서버 계산 (날짜 미정이면 범위) */
+  /* 예상 금액: 서버 계산 (요금표 최소~최대, 날짜가 있으면 할증 포함) */
   let estimateSeq = 0;
-  async function loadEstimate(unknown) {
+  async function loadEstimate() {
     const seq = ++estimateSeq;
     const result = await postJson('/quote/estimate', payload());
     if (seq !== estimateSeq || !result.ok) return;
-    $('[data-q-price]', root).textContent = unknown ? `${won(result.min)} ~ ${won(result.max)}` : won(result.amount);
+    const range = result.min !== result.max;
+    $('[data-q-price]', root).textContent = range ? `${won(result.min)} ~ ${won(result.max)}` : won(result.amount);
+    $('.q-estimate-price', root).classList.toggle('is-range', range);
     $('[data-q-sum-items]', root).textContent = `${result.count}개 · ${fmt(Number(result.cbm))} CBM`;
   }
 
   function renderSummary() {
     const unknown = state.dateUnknown || !state.date;
-    if (PREVIEW) $('[data-q-price]', root).textContent = unknown ? '400,000 ~ 480,000' : '410,000';
-    else { $('[data-q-price]', root).textContent = '-'; loadEstimate(unknown); }
+    if (PREVIEW) {
+      $('[data-q-price]', root).textContent = unknown ? '400,000 ~ 480,000' : '410,000';
+      $('.q-estimate-price', root).classList.toggle('is-range', unknown);
+    }
+    else { $('[data-q-price]', root).textContent = '-'; loadEstimate(); }
     $('[data-q-sum-date]', root).hidden = unknown;
     $('[data-q-sum-date-pick]', root).hidden = !unknown;
     if (!unknown) {
@@ -239,25 +249,86 @@
     speak();
   }
 
-  /* AI 분석 (POST /quote/analyze). 분석 화면이 너무 짧게 스치지 않도록 최소 1.2초 보여준다 */
-  async function analyze() {
-    const [result] = await Promise.all([postJson('/quote/analyze', {}), new Promise((r) => { analysisTimer = setTimeout(r, 1200); })]);
+  /*
+   * AI 분석 (POST /quote/analyze → 분석 중이면 GET /quote/analyze/status 를 몇 초마다).
+   * 실제 분석은 몇 분 걸려 화면을 떠나도 되고, 끝나면 알림 → /quote 로 돌아오면 이어서 본다.
+   * 분석 화면이 너무 짧게 스치지 않도록 최소 1.2초 보여준다.
+   */
+  const POLL_MS = 4000;
+  const ANALYZING_SUB = '촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.';
+  const DONE_SUB = '품목을 눌러 크기와 수량을 고칠 수 있어요.';
+  async function analyze(again) {
+    const [result] = await Promise.all([postJson(`/quote/analyze${again ? '?again=true' : ''}`, {}),
+      new Promise((r) => { analysisTimer = setTimeout(r, 1200); })]);
+    handleAnalysis(result);
+  }
+  async function pollAnalysis() {
+    if (state.step !== 2 || state.analysis === 'done') return;
+    handleAnalysis(await request('/quote/analyze/status'));
+  }
+  function handleAnalysis(result) {
     if (state.step !== 2) return;
-    if (!result.ok) {
-      alert(result.message || '영상을 분석하지 못했어요. 다시 시도해 주세요.');
+    if (!result.ok || result.state === 'MISSING') {
+      alert(result.message || '영상을 분석하지 못했어요. 다시 올려 주세요.');
       go(1);
       return;
     }
+    if (result.state === 'RUNNING') {
+      $('[data-q-analyzing-sub]', root).textContent = '몇 분 걸릴 수 있어요. 화면을 나가도 분석이 끝나면 알림으로 알려 드려요.';
+      analysisTimer = setTimeout(pollAnalysis, POLL_MS);
+      return;
+    }
+    $('[data-q-analyzing-sub]', root).textContent = ANALYZING_SUB;
+    const outcome = result.outcome;
+    if (result.state === 'FAILED') {
+      analysisFailed(outcome);
+      return;
+    }
     state.items = result.items.map((it) => newItem(it.name, it.size, it.count, it.review, it.aiIndex));
+    // 일부만 보였거나 확인 필요가 많으면 안내 문구를 바꾸고, 확인 질문을 함께 보여 준다
+    $('[data-q-done-sub]', root).textContent = outcome && outcome.type === 'PARTIAL' ? outcome.message : DONE_SUB;
+    const questions = result.questions || [];
+    const box = $('[data-q-questions]', root);
+    $('ul', box).replaceChildren(...questions.map((q) => Object.assign(document.createElement('li'), { textContent: q })));
+    box.hidden = !questions.length;
     state.analysis = 'done';
     render();
     speak();
+  }
+  /* 다시 찍기(영상 품질 · 짐 안 보임) → 1단계, 나중에 다시(분석이 몰림) → 다시 분석, 횟수를 다 쓰면 품목 직접 입력 */
+  function analysisFailed(outcome) {
+    const o = outcome || { title: '영상을 분석하지 못했어요', message: '다시 올려 주세요.', tips: [], actions: [] };
+    const tips = (o.tips || []).length ? `\n\n${o.tips.map((t) => `· ${t}`).join('\n')}` : '';
+    const keys = (o.actions || []).map((a) => a.key);
+    if (keys.includes('reanalyze') && confirm(`${o.title}\n${o.message}\n\n지금 다시 분석할까요?`)) {
+      analyze(true);
+      return;
+    }
+    if (keys.includes('manual') && !keys.includes('reanalyze') && !keys.includes('retake')) {
+      alert(`${o.title}\n${o.message}`);
+      state.items = [];
+      $('[data-q-done-sub]', root).textContent = '빠진 품목 추가하기로 짐을 넣어 주세요.';
+      $('[data-q-questions]', root).hidden = true;
+      state.analysis = 'done';
+      render();
+      return;
+    }
+    alert(`${o.title}\n${o.message}${tips}`);
+    state.video = '';
+    go(1);
   }
 
   /* ── 1. 영상 업로드 (POST /quote/video) ── */
   $('[data-q-video]', root).addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
+    // 파일 한도(분 단위 제한 없음): 큰 파일을 끝까지 올린 뒤 거절하지 않도록 먼저 확인
+    const maxMb = Number(root.dataset.maxVideoMb) || 500;
+    if (file.size > maxMb * 1024 * 1024) {
+      alert(`영상은 ${maxMb}MB까지 올릴 수 있어요. 화질을 FHD(1080p)로 바꾸거나 조금 더 짧게 찍어 주세요.`);
+      e.target.value = '';
+      return;
+    }
     if (!PREVIEW) {
       const form = new FormData();
       form.append('video', file);
@@ -384,9 +455,9 @@
     const pick = e.target.closest('[data-q-pick]');
     if (!pick) return;
     const name = pick.dataset.qPick;
-    const [icon, base] = catalog(name);
+    const [icon, base, , sizes] = catalog(name);
     if (pickMode === 'type') {
-      Object.assign(draft, { name, icon, base });
+      Object.assign(draft, { name, icon, base, sizes });
     } else {
       draft = newItem(name, '중형', 1);
       draftIndex = -1;
@@ -405,6 +476,14 @@
     renderOptions();
     renderChrome();
   });
+  /* 포장 방식 안내: 부제목 끝 ⓘ (일반 · 쉬운 모드에 하나씩, 같은 설명을 펼치고 접는다) */
+  const packHelps = $$('[data-q-pack-help]', root);
+  packHelps.forEach((btn) => btn.addEventListener('click', () => {
+    const body = document.getElementById(btn.getAttribute('aria-controls'));
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    packHelps.forEach((b) => b.setAttribute('aria-expanded', String(open)));
+    body.hidden = !open;
+  }));
 
   /* ── 4. 주소 ── */
   const addrBlocks = $$('[data-q-addr]', root);
@@ -577,8 +656,8 @@
         span.innerHTML = '<b class="q-day-num"></b><span class="q-day-mark"></span>'; // 앞뒤 달 날짜는 빈칸 (흐린 숫자 = 고를 수 없는 날 하나만 뜻하게)
         span.setAttribute('aria-hidden', 'true');
       } else {
-        // 당일 이사는 받지 않는다 (미리보기는 캡처대로 오늘부터 선택 가능)
-        const past = sameMonth(y, m, TODAY) && (PREVIEW ? d < TODAY.getDate() : d <= TODAY.getDate());
+        // 이사 N일 전까지 확정해야 해서 그 안쪽 날짜는 고를 수 없다 (미리보기는 캡처대로 오늘부터 선택 가능)
+        const past = EARLIEST ? new Date(y, m, d) < EARLIEST : sameMonth(y, m, TODAY) && (PREVIEW ? d < TODAY.getDate() : d <= TODAY.getDate());
         const ds = dayState(y, m, d);
         const blocked = past || !!ds.off || !!ds.wait;
         const picked = !blocked && state.date && state.date.y === y && state.date.m === m && state.date.d === d;
@@ -652,6 +731,8 @@
     if (!canNext() || submitting) return;
     if (state.step === TOTAL) {
       stopVoice();
+      // 날짜 미정이면 제출하지 않고 날짜 선택 단계로 (예상 금액은 날짜 없이 볼 수 있어도 요청에는 날짜가 필요)
+      if (!PREVIEW && (state.dateUnknown || !state.date)) { state.dateUnknown = false; go(5); return; }
       if (PREVIEW) { location.href = root.dataset.completeUrl || '/quote/complete'; return; }
       // 견적 요청 제출 (POST /quote) — 요청과 견적서 초안이 함께 저장된다
       submitting = true;
@@ -659,7 +740,7 @@
       next.disabled = true;
       const result = await postJson('/quote', payload());
       submitting = false;
-      if (result.ok && result.redirect) { location.href = result.redirect; return; }
+      if (result.ok && result.redirect) { location.replace(result.redirect); return; }   // 제출한 작성 화면은 브라우저 기록에서도 뺀다
       next.disabled = false;
       alert(result.message || '견적 요청을 보내지 못했어요. 다시 시도해 주세요.');
       return;
@@ -669,10 +750,8 @@
   $('[data-q-back]', root).addEventListener('click', (e) => {
     if (state.step > 1) { e.preventDefault(); go(state.step - 1); return; }
     stopVoice();
-    // 1단계: 같은 사이트에서 들어왔으면 이전 화면으로, 아니면 링크(홈)로 이동
-    let sameOrigin = false;
-    try { sameOrigin = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (_) { /* 무시 */ }
-    if (sameOrigin && history.length > 1) { e.preventDefault(); history.back(); }
+    // 1단계: 들어온 화면으로 (js/nav.js). 기록이 없으면 링크(홈)로 이동
+    if (window.CodeMoveNav) { e.preventDefault(); CodeMoveNav.back(e.currentTarget.getAttribute('href')); }
   });
 
   /* ── 쉬운 모드 음성 안내 (Web Speech API) ── */
@@ -749,10 +828,26 @@
 
   state.voice = params.get('voice') === 'on';
   renderVoice();
-  if (PREVIEW) {
+  if (PREVIEW && Array.isArray(window.QUOTE_AI_PREVIEW)) {
+    // 관리자 영상 분석 테스트의 미리보기: 그 실행의 분석 결과로 2단계(품목 확인)를 보여 준다 (제출 · 저장 없음)
+    // 부피는 화면용 임시 품목표가 아니라 기준표 값(standardCbm, 품목 줄 합계)으로 보여 준다
+    state.items = window.QUOTE_AI_PREVIEW.map((it) => {
+      const item = newItem(it.name, it.size, it.count, it.review, it.aiIndex);
+      if (it.standardCbm != null && it.count > 0 && SIZE_FACTOR[item.size]) {
+        item.sizes = null;
+        item.base = Number(it.standardCbm) / (SIZE_FACTOR[item.size] * it.count);
+      }
+      return item;
+    });
+    preset(2, '');
+  } else if (PREVIEW) {
     preset(Math.min(TOTAL, Math.max(1, parseInt(params.get('step'), 10) || 1)), params.get('state') || '');
+  } else if (root.dataset.resumeVideo) {
+    // 분석 중 화면을 떠났다가(알림 링크) 돌아옴: 2단계에서 이어서 (서버 세션의 분석 상태를 다시 물음)
+    state.video = root.dataset.resumeVideo;
+    go(2);
   } else {
-    render(); // 실제 요청은 항상 1단계 영상 올리기부터
+    render(); // 실제 요청은 1단계 영상 올리기부터
   }
   speak();
 })();

@@ -24,11 +24,19 @@
     <!--/* 1행: 뒤로 · 제목만 / 2행: 건수 · 검색 · 추가 (견적 관리와 같은 위계) */-->
     <div class="relative z-20 shrink-0 bg-[#f7f8f6] px-4 pb-3 pt-5 transition-shadow" data-scroll-head>
       <div class="flex h-9 items-center gap-1">
-        <a th:href="@{/admin/chats/settings}" aria-label="채팅 설정으로 돌아가기"
+        <a th:href="@{/admin/chats/settings}" data-back="true" aria-label="뒤로 가기"
            class="-ml-2 grid h-9 w-9 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
           <svg class="icon" width="24" height="24"><use th:href="${ic} + '#i-chevronLeft'"/></svg>
         </a>
         <h2 class="px-1 text-[22px] font-extrabold tracking-[-0.03em] text-[#1a1a1a]">챗봇 답변 관리</h2>
+      </div>
+      <!--/* 자동 응답 해결률: 최근 30일 끝난 상담 중 상담사 연결 없이 끝난 비율 (ChatbotAdminService.botStats) */-->
+      <div th:if="${botStats != null}" class="mt-4 flex items-baseline justify-between rounded-[16px] bg-white px-4 py-3 shadow-[0_2px_12px_rgba(26,26,26,.05)]">
+        <span class="text-[14px] font-semibold text-[#555]">자동 응답 해결률 <span class="text-[12px] font-normal text-[#888]">최근 30일</span></span>
+        <span class="tabular-nums">
+          <b class="text-[20px] font-extrabold text-[#346538]" th:text="${botStats.ratePct() == null} ? '—' : |${botStats.ratePct()}%|">72%</b>
+          <span class="ml-1 text-[12px] text-[#888]" th:text="|${botStats.resolved()} / ${botStats.total()}건|">18 / 25건</span>
+        </span>
       </div>
       <div class="mt-5 flex items-center gap-1">
         <span class="px-1 text-[14px] font-semibold text-[#888]">주제 <span class="tabular-nums" data-topic-count>6</span>개</span>

@@ -18,7 +18,7 @@
 <body>
 <div class="app-shell">
   <div class="screen flow-screen quote-screen" id="quote"
-       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}">
+       th:attr="data-complete-url=@{/quote/complete}, data-img=@{/images/user/}, data-today=${today}, data-earliest=${earliest}, data-max-video-mb=${maxVideoMb ?: 500}, data-resume-video=${resumeVideo}">
     <div class="flow-head">
       <a class="action back q-back" th:href="@{/}" data-q-back aria-label="뒤로 가기">
         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="m15 5-7 7 7 7" stroke="#292929" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -56,7 +56,7 @@
               <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.3v9.4M1.3 6h9.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               동영상 선택
             </strong>
-            <small>5분 이내</small>
+            <small th:text="|${maxVideoMb ?: 500}MB 이내|">500MB 이내</small>
           </span>
           <!--/* 선택 후: 첨부 카드 — 왼쪽 영상 썸네일(첫 장면, ▶) · 오른쪽 파일 이름 한 줄 · 용량·길이 · 다른 영상 선택 */-->
           <span class="q-upload-done" hidden>
@@ -127,7 +127,7 @@
       <section class="q-step" data-q-step="2" hidden>
         <div data-q-analysis="analyzing">
           <h1 class="flow-title">AI가 영상을 분석하고 있어요</h1>
-          <p class="flow-subtitle">촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.</p>
+          <p class="flow-subtitle" data-q-analyzing-sub>촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.</p>
           <div class="analysis-card q-analysis">
             <div class="scan-box">
               <svg class="q-scan-truck" aria-hidden="true" viewBox="0 0 190 190">
@@ -148,7 +148,9 @@
 
         <div data-q-analysis="done" hidden>
           <h1 class="flow-title">AI가 짐을 찾았어요</h1>
-          <p class="flow-subtitle">품목을 눌러 크기와 수량을 고칠 수 있어요.</p>
+          <p class="flow-subtitle" data-q-done-sub>품목을 눌러 크기와 수량을 고칠 수 있어요.</p>
+          <!--/* AI 분석 확인 질문 (HouseholdCheck: 안 보인 공간 · 개수 확인 등). 질문이 없으면 숨김 */-->
+          <div class="q-check" data-q-questions hidden><strong>이것도 확인해 주세요</strong><ul></ul></div>
           <div class="q-items-head">
             <strong>총 <span data-q-total-count>18</span>개 품목</strong>
             <b><span data-q-total-cbm>12.8</span><small>CBM</small></b>
@@ -195,9 +197,10 @@
       <!--/* ── 3. 이사 정보 (G-C08·C09) ── */-->
       <section class="q-step" data-q-step="3" hidden>
         <h1 class="flow-title" data-standard-only>이사 정보를 알려주세요</h1>
-        <p class="flow-subtitle" data-standard-only>주거 형태와 이사 방식을 선택해주세요.</p>
+        <!--/* 부제목 끝 ⓘ: 누르면 선택지 아래 포장 방식 안내(#qPackHelp)가 펼쳐진다 */-->
+        <p class="flow-subtitle" data-standard-only>주거 형태와 이사 방식을 선택해주세요.<button type="button" class="q-pack-help-toggle" aria-label="포장 방식 안내" aria-expanded="false" aria-controls="qPackHelp" data-q-pack-help><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="5" r=".9" fill="currentColor"/></svg></button></p>
         <h1 class="flow-title" data-easy-only>이사 정보를 선택해주세요</h1>
-        <p class="flow-subtitle" data-easy-only>집 종류와 포장 방법을 하나씩 선택해주세요.</p>
+        <p class="flow-subtitle" data-easy-only>집 종류와 포장 방법을 하나씩 선택해주세요.<button type="button" class="q-pack-help-toggle" aria-label="포장 방식 안내" aria-expanded="false" aria-controls="qPackHelp" data-q-pack-help><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.3"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="5" r=".9" fill="currentColor"/></svg></button></p>
         <!--/* 쉬운 모드: 설명이 붙은 목록형 선택 (E-C08·C09) */-->
         <div class="easy-option-flow q-option-easy" data-easy-only>
           <div class="easy-option-section">
@@ -212,6 +215,8 @@
             <div class="easy-option-list pack-options" role="radiogroup" aria-label="포장 방법">
               <button type="button" class="action easy-option-card pack" role="radio" data-q-pack="일반포장"><span><img alt="" th:src="@{/images/user/easy-pack-standard.svg}"></span><div><strong>일반포장</strong><small>직접 포장</small></div><b></b></button>
               <button type="button" class="action easy-option-card pack" role="radio" data-q-pack="반포장"><span><img alt="" th:src="@{/images/user/easy-pack-partial.svg}"></span><div><strong>반포장</strong><small>큰 짐은 업체가 포장</small></div><b></b></button>
+              <button type="button" class="action easy-option-card pack" role="radio" data-q-pack="포장이사"><span><img alt="" th:src="@{/images/user/easy-pack-full.svg}"></span><div><strong>포장이사</strong><small>업체가 모두 포장</small></div><b></b></button>
+              <button type="button" class="action easy-option-card pack" role="radio" data-q-pack="보관이사"><span><img alt="" th:src="@{/images/user/easy-pack-storage.svg}"></span><div><strong>보관이사</strong><small>짐을 창고에 보관</small></div><b></b></button>
             </div>
           </div>
         </div>
@@ -228,8 +233,19 @@
             <div class="option-grid" role="radiogroup" aria-label="이사 방식">
               <button type="button" class="action option" role="radio" data-q-pack="일반포장"><span><img alt="" th:src="@{/images/user/easy-pack-standard.svg}"></span>일반포장</button>
               <button type="button" class="action option" role="radio" data-q-pack="반포장"><span><img alt="" th:src="@{/images/user/easy-pack-partial.svg}"></span>반포장</button>
+              <button type="button" class="action option" role="radio" data-q-pack="포장이사"><span><img alt="" th:src="@{/images/user/easy-pack-full.svg}"></span>포장이사</button>
+              <button type="button" class="action option" role="radio" data-q-pack="보관이사"><span><img alt="" th:src="@{/images/user/easy-pack-storage.svg}"></span>보관이사</button>
             </div>
           </div>
+        </div>
+        <!--/* 포장 방식 안내: 부제목 끝 ⓘ 를 누르면 네 가지 방식 설명이 펼쳐진다 (일반 · 쉬운 모드 공통) */-->
+        <div class="q-pack-help">
+          <dl class="q-pack-help-body" id="qPackHelp" hidden>
+            <div><dt>일반포장</dt><dd>짐은 직접 포장하고, 운반과 가구 배치를 맡겨요.</dd></div>
+            <div><dt>반포장</dt><dd>큰 짐과 가구 · 가전은 업체가 포장하고, 작은 짐은 직접 정리해요.</dd></div>
+            <div><dt>포장이사</dt><dd>포장부터 운반 · 정리까지 업체가 모두 맡아요.</dd></div>
+            <div><dt>보관이사</dt><dd>입주 날짜가 맞지 않을 때 짐을 창고에 보관했다가 새 집으로 옮겨요.</dd></div>
+          </dl>
         </div>
       </section>
 
@@ -448,6 +464,8 @@
 </div>
 <th:block th:replace="~{fragments/user-layout :: scripts}"></th:block>
 <script th:inline="javascript">window.QUOTE_CATALOG = /*[[${catalog}]]*/ null;</script>
+<!--/* 관리자 영상 분석 테스트의 '고객 화면으로 보기'(/admin/video-analysis/runs/{id}/customer)에서만 채워짐: 그 실행 결과로 2단계를 미리보기 */-->
+<script th:if="${aiPreviewItems != null}" th:inline="javascript">window.QUOTE_AI_PREVIEW = /*[[${aiPreviewItems}]]*/ null;</script>
 <script th:src="@{/js/user/quote.js}"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@
        th:with="room=${chat != null ? chat.room : null}, custName=${room != null ? (#strings.isEmpty(room.memberName) ? '고객' : room.memberName) : '홍길동'}"
        th:attr="data-live=${chat != null}, data-member=${room != null ? room.memberId : null}, data-status=${room != null ? room.status : null}">
     <header class="flex h-14 shrink-0 items-center gap-1 border-b border-[#eef0ee] bg-white px-2">
-      <a th:href="@{/admin/chats}" aria-label="채팅 목록으로 돌아가기"
+      <a th:href="@{/admin/chats}" data-back="true" aria-label="뒤로 가기"
          class="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#292929] hover:bg-[#f0f1ef]">
         <svg class="icon" width="24" height="24"><use th:href="@{/images/admin/icons-v2.svg} + '#i-chevronLeft'"/></svg>
       </a>

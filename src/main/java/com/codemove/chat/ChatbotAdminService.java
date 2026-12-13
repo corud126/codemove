@@ -32,6 +32,24 @@ public class ChatbotAdminService {
 			List<Lorebook> lorebooks, List<ChatbotAction> actions) {
 	}
 
+	/**
+	 * 자동 응답 해결률 (발표 계획의 검증 지표): 최근 days 일 동안 끝난 상담 중 상담사 연결 없이 챗봇만으로 끝난 비율.
+	 * total: 고객이 말을 건 뒤 끝났거나 상담으로 넘어간 방 · resolved: 그중 상담 대기 없이 끝난 방 · ratePct: 없으면 null
+	 */
+	public record BotStats(int days, int total, int resolved, Integer ratePct) {
+	}
+
+	public BotStats botStats(int days) {
+		Map<String, Object> row = chatbotMapper.selectBotStats(days);
+		int total = row == null ? 0 : number(row.get("TOTAL"));
+		int resolved = row == null ? 0 : number(row.get("RESOLVED"));
+		return new BotStats(days, total, resolved, total == 0 ? null : (int) Math.round(resolved * 100.0 / total));
+	}
+
+	private static int number(Object v) {
+		return v instanceof Number n ? n.intValue() : 0;
+	}
+
 	/** 전체 주제 + 로어북 · 답변 버튼 (추가한 순서) */
 	public List<ChatbotTopic> topics() {
 		Map<Long, List<Lorebook>> lorebooks = chatbotMapper.selectLorebooks().stream()

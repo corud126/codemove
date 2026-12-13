@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
   <!--/* 개발용 Tailwind 브라우저 빌드. 배포 전 Tailwind CLI로 정적 CSS 빌드 후 교체 */-->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11/dist/index.global.js"></script>
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/admin/admin.css}">
   <link rel="stylesheet" th:href="@{/css/admin/admin-v2.css}">
 </head>
@@ -82,6 +83,7 @@
     <th:block th:replace="~{fragments/admin-overlays :: overlays}"/>
   </div>
 </main>
+<script th:src="@{/js/nav.js}"></script>
 <script th:src="@{/js/admin/admin.js}"></script>
 <th:block th:replace="${scripts}"/>
 </body>

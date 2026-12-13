@@ -20,10 +20,27 @@ codemove:
         client-id: <NAVER_CLIENT_ID>
         client-secret: <NAVER_CLIENT_SECRET>
 
-  # 도로명주소 검색 API 승인키 (business.juso.go.kr > API 신청 > 검색API)
-  juso:
-    confm-key: <JUSO_CONFM_KEY>
+  # 카카오 로컬 API(주소 검색) REST API 키. 카카오 로그인과 같은 앱이면 생략 가능 (카카오 디벨로퍼스 > 앱 > 카카오맵 사용 설정 ON)
+  kakao:
+    rest-api-key: <KAKAO_REST_API_KEY>
 
   # 공공데이터포털 특일 정보 (한국천문연구원 SpcdeInfoService) 키
   holiday:
     service-key: <HOLIDAY_SERVICE_KEY>
+
+  # 예상 금액 요금표 폴더 (기본요금 · 거리요금 · 날짜할증 · 견적규칙 CSV). 비어 있으면 예전 임시 단가로 계산
+  quote:
+    fee-dir: <요금표 폴더>
+
+  # 영상 분석 테스트: 품목 기준표 CSV 경로 · Gemini API 키(Google AI Studio > Get API key) · 100만 토큰당 단가(공식 요금표, 기준일)
+  video-analysis:
+    standard-csv: <품목기준표.csv 경로>
+    alias-csv: <별칭.csv 경로>
+    truck-csv: <트럭적재.csv 경로>
+    testset-dir: <정답 목록 폴더>
+    gemini:
+      api-key: <GEMINI_API_KEY>
+    price:
+      input-per-million: <입력 단가>
+      output-per-million: <출력 단가>
+      as-of: <단가 기준일 YYYY-MM-DD>

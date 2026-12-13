@@ -6,7 +6,7 @@
         ?state=review 사진 인식 결과 확인·수정 | ?state=unrecognized 미인식 3칸(주황) + '확인이 필요한 항목' 요약
         ?state=pdf-review PDF 이름·연락처·견적일·총 비용 입력
         ?state=register 등록 (&source=pdf 이면 PDF 등록) | &picker=open 회원 연결 시트 | ?state=full-view 원본 사진 크게 보기 (&full=open 은 등록 단계 문서)
-  ERD: SOURCE_TYPE(사진/PDF 등록) · MEMBER_ID(선택) · CONTACT_NAME/PHONE · ESTIMATE_DATE · STATUS · TBL_QUOTE 본문 · TBL_QUOTE_ITEM(4그룹 고정, 수량+단위) · TBL_QUOTE_OPTION 8종
+  ERD: SOURCE_TYPE(사진/PDF 등록) · MEMBER_ID(선택) · CONTACT_NAME/PHONE · ESTIMATE_DATE · STATUS · TBL_QUOTE 본문 · TBL_QUOTE_ITEM(4그룹 고정, 수량+단위) · TBL_QUOTE_OPTION 10종
   model: reg (RegisterView — 세션의 등록 중인 내용, 첨부 단계·미리보기에서는 없음 → 예시 RegisterView.SAMPLE) · members (회원 연결 목록) · sheetView (사진 등록 단계 문서)
   첨부 · 읽기 · 미인식 확인 · 금액 계산 · 회원 연결 · 등록은 estimate.js 가 AdminEstimateController 로 보낸다 (미리보기에서는 모의 동작) */-->
 <html xmlns:th="http://www.thymeleaf.org" lang="ko"
@@ -46,6 +46,7 @@
     <!--/* 흐름 머리: 뒤로 · 단계 막대 · n/3 (사용자 앱 .flow-head 와 같은 구성) */-->
     <div class="sticky top-0 z-10 grid grid-cols-[auto_1fr_auto] items-center gap-3 bg-[#f7f8f6]/95 px-3 py-2.5 backdrop-blur">
       <a aria-label="뒤로 가기" class="grid h-10 w-10 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]"
+         th:attr="data-back=${#strings.isEmpty(state)} ? 'true' : null"
          th:href="${state == 'photo-preview' or state == 'pdf-preview'} ? '?'
                  : (${isReview or state == 'analyzing'} ? '?state=photo-preview'
                  : (${state == 'pdf-review'} ? '?state=pdf-preview'
@@ -152,8 +153,8 @@
             <svg class="icon" width="18" height="18"><use th:href="@{/images/admin/icons-v2.svg} + '#i-alert'"/></svg>확인이 필요한 항목 <span data-missing-count>3</span>개
           </p>
           <div class="mt-2.5 flex flex-wrap gap-1.5" data-missing-links>
-            <button th:each="m : ${ {'customer|담당자', 'estimateDate|견적일', 'toAddress|도착지'} }" th:with="t=${#strings.arraySplit(m, '|')}"
-                    type="button" th:attr="data-jump=${t[0]}" class="h-8 rounded-full bg-white px-3 text-[13px] font-semibold text-[#d9701a]" th:text="${t[1]}">담당자</button>
+            <button th:each="m : ${ {'customer|고객명', 'estimateDate|견적일', 'toAddress|도착지'} }" th:with="t=${#strings.arraySplit(m, '|')}"
+                    type="button" th:attr="data-jump=${t[0]}" class="h-8 rounded-full bg-white px-3 text-[13px] font-semibold text-[#d9701a]" th:text="${t[1]}">고객명</button>
           </div>
         </div>
 
@@ -161,11 +162,11 @@
         <section class="mt-3 rounded-[20px] bg-white p-5 shadow-[0_2px_12px_rgba(26,26,26,.05)]">
           <h3 class="text-[17px] font-bold text-[#1a1a1a]">고객·주소</h3>
           <div class="mt-4 grid grid-cols-2 gap-x-2.5 gap-y-3.5">
-            <label th:each="f : ${ {'업체명|companyName|2', '담당자|customer|1', '연락처|phone|1', '출발지|fromAddress|2', '도착지|toAddress|2'} }"
+            <label th:each="f : ${ {'업체명|companyName|2', '고객명|customer|1', '연락처|phone|1', '출발지|fromAddress|2', '도착지|toAddress|2'} }"
                    th:with="t=${#strings.arraySplit(f, '|')}, val=${r.values[t[1]]},
                             miss=${missing and (t[1] == 'customer' or t[1] == 'toAddress') and (!live or #strings.isEmpty(val))}"
                    class="block" th:classappend="${t[2] == '2'} ? 'col-span-2'">
-              <span class="mb-1.5 block px-0.5 text-[13px] text-[#888]" th:text="${t[0]}">담당자</span>
+              <span class="mb-1.5 block px-0.5 text-[13px] text-[#888]" th:text="${t[0]}">고객명</span>
               <input th:class="${inp}" th:attr="data-field=${t[1]}, data-missing=${miss} ? 'true' : null, data-required=${t[1] == 'customer' or t[1] == 'toAddress'} ? 'true' : null" th:value="${miss} ? '' : ${val}">
               <span class="reg-missing mt-1 px-0.5 text-[12px] font-medium text-[#d9701a]">확인 필요</span>
             </label>
@@ -228,11 +229,11 @@
           </div>
         </section>
 
-        <!--/* 옵션 8종 × 선택 2 + 비용 */-->
+        <!--/* 옵션 10종 × 선택 2 + 비용 */-->
         <section class="mt-3 rounded-[20px] bg-white p-5 shadow-[0_2px_12px_rgba(26,26,26,.05)]">
           <h3 class="text-[17px] font-bold text-[#1a1a1a]">옵션</h3>
           <div class="mt-2 divide-y divide-[#eef0ee]">
-            <div th:each="o : ${r.options}" data-option-row class="grid grid-cols-[68px_1fr_100px] items-center gap-2 py-2">
+            <div th:each="o : ${r.options}" data-option-row class="grid grid-cols-[80px_1fr_100px] items-center gap-2 py-2">
               <span class="text-[15px] font-semibold text-[#292929]" th:text="${o.name}">피아노</span>
               <span class="flex gap-1">
                 <button type="button" class="reg-toggle h-8 px-2.5 text-[13px]" th:attr="aria-pressed=${o.on1}" th:text="${o.choice1}">일반</button>

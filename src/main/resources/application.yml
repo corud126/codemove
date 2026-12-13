@@ -10,9 +10,9 @@ spring:
     cache: false
   servlet:
     multipart:
-      # 영상 견적 업로드
-      max-file-size: 500MB
-      max-request-size: 500MB
+      # 영상 견적 업로드 (영상 한도 video-analysis.max-video-mb 보다 크게)
+      max-file-size: 520MB
+      max-request-size: 520MB
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -39,9 +39,9 @@ codemove:
       naver:
         client-id:
         client-secret:
-  # 도로명주소 검색 API 승인키 (application-local.yml 에 작성, 비어 있으면 예시 주소로 검색)
-  juso:
-    confm-key:
+  # 카카오 로컬 API(주소 검색 · 좌표) REST API 키 (application-local.yml 에 작성, 비어 있으면 카카오 로그인 client-id, 그것도 없으면 예시 주소로 검색)
+  kakao:
+    rest-api-key:
   # 공공데이터포털 특일 정보 키 (application-local.yml 에 작성, 비어 있으면 내장 공휴일 목록 2026~2027)
   holiday:
     service-key:
@@ -51,6 +51,20 @@ codemove:
     idle-end-minutes: 30
     upload-dir: uploads/chat
     max-file-mb: 10
+  # 계약금 입금 계좌 (계좌이체 → 관리자가 입금 확인 후 [결제 완료]). 실제 값은 application-local.yml 에 작성
+  #  비어 있으면 견적 확정 안내창 · 예약 상세에 "입금 계좌는 채팅으로 안내"만 보임
+  payment:
+    bank:
+    account:
+    holder:
+  # 챗봇 AI: 등록된 답변으로 못 찾은 질문만 Gemini 가 답함 (키는 video-analysis.gemini.api-key 와 같음, 비어 있으면 AI 없이 기본 안내)
+  #  업체 고유 내용은 등록 자료 · 고객 현황만 근거, 이사 일반 상식은 답함, 민감한 문의는 상담사 연결 안내 (chat/chatbot-prompt.txt)
+  #  model: 글 답변이라 빠르고 싼 flash 계열 · timeout-sec: 채팅은 바로 답해야 해서 짧게
+  chatbot:
+    ai:
+      enabled: true
+      model: gemini-3.8-flash
+      timeout-sec: 20
   # 알림: 기본 조회 기간(일) · 관리자 내역 한 번에 불러올 개수 · 사용자 목록·관리자 패널 최대 개수 · 이사 임박 알림(D-n)
   #        이사 임박 알림 시각(cron) · 방해 금지 시간에 보류한 알림 발송 주기(cron)
   notification:
@@ -73,6 +87,14 @@ codemove:
     min-ton: 1
     deposit-rate: 0.1
     review-confidence: 70
+    # 고객 견적 확정 마감: 이사 N일 전까지 (1 = 이사 전날). 견적 요청 달력 · 관리자 승인 · 견적 만료 상한 · 고객 확정이 같이 따름
+    #  견적 만료는 받은 때부터 72시간(이 마감이 더 빠르면 그때). 며칠 앞까지 막을지는 대표님 확인 후 정함 (2026-12-02)
+    confirm-days-before: 1
+    # 예상 금액 = 요금표(fee-dir, application-local.yml) 기본요금(짐 톤 × 포장 방식) × 날짜 할증 + 거리 요금. 사다리차 · 옵션은 관리자가 더함
+    #  거리 = 카카오 좌표 직선거리 × road-factor (길찾기 API 없이 50km 구간만 고름)
+    #  fee-dir 이 비었거나 품목기준 트럭 파일이 없으면 아래 pricing · cbm-per-ton 임시 규칙으로 계산
+    fee-dir:
+    road-factor: 1.3
     pricing:
       base-fee: 150000
       per-ton: 100000
@@ -80,6 +102,50 @@ codemove:
       range-min-rate: 0.95
       range-max-rate: 1.15
       round-unit: 10000
+  # 영상 분석 테스트 (관리자 /admin/video-analysis, 견적 흐름 · DB 에는 아직 연결하지 않음. 기준은 팀 CodeMove-AI 와 같게)
+  #  standard-csv · alias-csv · truck-csv: 품목 기준표 · 별칭 · 트럭 적재 CSV 경로 · testset-dir: 정답 목록 폴더
+  #  load-factor: 물품 부피 × 적재계수 = 적재 부피 (대표님 통화 기준 2.0)
+  #  run-dir: 테스트 영상 · 실행 기록 폴더 (14MB 넘으면 Gemini Files API 로 올림)
+  #  max-video-mb: 영상 파일 한도 500MB, 분 단위 제한은 두지 않음 (2026-12-02 결정). 실제 고객 영상(대표님 견적 5건)은 휴대폰 1080p · 1분~5분 37초 · 95~501MB
+  #  max-frames: Gemini 에 보낼 장면 수 상한 600장 (초당 2장 × 5분). 더 긴 영상은 초당 프레임을 600 / 길이로 낮춰 비용을 묶는다
+  #  min-duration-sec: 이보다 짧으면 짐을 볼 수 없어 막음
+  #  gemini: 주 모델 · 혼잡(503)/한도(429)일 때 예비 모델 · 생각 수준(low)
+  #  gemini.api-key · price(100만 토큰당 단가)는 application-local.yml 에 작성 (비어 있으면 JSON 직접 입력만 · 비용 '단가 미설정')
+  video-analysis:
+    standard-csv:
+    alias-csv:
+    truck-csv:
+    testset-dir:
+    load-factor: 2.0
+    run-dir: uploads/video-analysis
+    max-video-mb: 500
+    min-duration-sec: 5
+    max-frames: 600
+    allowed-extensions: [mp4, mov, webm]
+    gemini:
+      api-key:
+      model: gemini-4-hydrogen
+      # 기본 모델 결정 (2026-11-25): 대표님 기준 7톤에 맞은 4-hydrogen 하나만 쓴다. 기본 프롬프트 v3 · 초당 2프레임 (house-01 실험)
+      #  예비 모델 없음: 3.5(3.6)-flash · 3.8-flash 모두 재현율 40%대 · 바구니 8개(정답 34) · 6톤 이하 → 조용히 넘어가면 견적이 낮게 나옴.
+      #  4-hydrogen 이 혼잡(503)하면 "잠시 후 다시 분석"으로 안내한다 (AnalysisOutcomePolicy)
+      fallback-models: []
+      video-fps: 2
+      thinking-level: low
+      timeout-sec: 600
+      max-retries: 2
+    # 100만 토큰당 단가 (Google 공식 가격 페이지 Standard 유료 등급, 출력은 생각 토큰 포함). 응답한 모델 버전 → 요청 모델 순서로 찾음
+    #  gemini-3.6 · 3.8-flash 는 2026-12-31까지 0.75 / 3.75, 2027-01-01부터 1.50 / 7.50 (그때 고칠 것)
+    #  예비 모델 gemini-3.5-flash 는 가격표에 없고 실제 응답 버전이 gemini-3.6-flash 라 같은 값
+    #  무료 등급은 0원(대신 입력이 서비스 개선에 쓰임) — 실제 청구는 키의 결제 연결 여부에 따름
+    price:
+      currency: USD
+      as-of: 2026-11-24
+      source: https://aistudio.google.com/docs/pricing
+      models:
+        "[gemini-4-hydrogen]": { input-per-million: 1.50, output-per-million: 7.50 }
+        "[gemini-3.6-flash]": { input-per-million: 0.75, output-per-million: 3.75 }
+        "[gemini-3.8-flash]": { input-per-million: 0.75, output-per-million: 3.75 }
+        "[gemini-3.5-flash]": { input-per-million: 0.75, output-per-million: 3.75 }
 
 ---
 # 로컬 개발: 템플릿·정적 파일을 src에서 직접 읽어 수정 즉시 반영 (재시작 불필요)

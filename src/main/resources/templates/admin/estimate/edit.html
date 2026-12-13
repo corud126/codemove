@@ -46,7 +46,7 @@
       <button type="button" data-download data-doc-only th:hidden="${tab != 'doc'}" aria-label="견적서 PDF 다운로드" class="grid h-10 w-10 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
         <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10.5 5 5 5-5"/><path d="M5 20h14"/></svg>
       </button>
-      <a th:href="@{/admin/estimates}" aria-label="수정 닫기" class="grid h-10 w-10 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
+      <a th:href="@{/admin/estimates}" data-back="true" aria-label="수정 닫기" class="grid h-10 w-10 place-items-center rounded-full text-[#292929] hover:bg-[#eef0ee]">
         <svg class="icon" width="24" height="24"><use th:href="@{/images/admin/icons-v2.svg} + '#i-x'"/></svg>
       </a>
       </div>
@@ -65,8 +65,8 @@
       <div data-panel="doc" th:hidden="${tab != 'doc'}" class="flex flex-1 flex-col">
         <div class="flex flex-1 flex-col">
           <!--/* 맞춤 = 가로 꽉 차게 (좌우 12px). 별도 스크롤 영역·배경 없이 화면과 함께 스크롤, 하단 버튼은 같은 바탕에 고정 */-->
-          <div data-viewport class="relative flex-1 cursor-grab touch-pan-y overflow-x-hidden px-3 pb-4 pt-4">
-            <div data-page class="aspect-[580/895] w-full origin-top bg-white shadow-[0_1px_8px_rgba(0,0,0,.06)]">
+          <div data-viewport class="relative flex-1 cursor-grab touch-pan-y overflow-x-hidden p-4">
+            <div data-page class="w-full origin-top bg-white shadow-[0_1px_8px_rgba(0,0,0,.06)]">
               <th:block th:replace="~{admin/estimate/sheet :: sheet}"/>
             </div>
             <!--/* 확대했을 때만: 배율 + 맞춤 (estimate.js 가 [data-zoom="0"] 첫 요소에 배율을 씀) */-->

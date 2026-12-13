@@ -1,15 +1,15 @@
 /* 관리자 공통 스타일 — 레이아웃·색상은 Tailwind 유틸리티 클래스로 작성하고, 여기에는 클래스로 표현하기 어려운 것만 둔다 */
 :root {
   font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
-  color: #222a24;
-  background: #e8ebe8;
+  color: var(--text-primary);
+  background: var(--bg-muted);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
 body { margin: 0; min-width: 320px; min-height: 100vh; }
 button { cursor: pointer; }
-button:focus-visible, a:focus-visible { outline: 2px solid #346538; outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid var(--border-brand); outline-offset: var(--border-width-thick); }
 [hidden] { display: none !important; }
 
 /* Tailwind 유틸리티(hidden 등)가 이기도록 base 레이어에 둔다 */
@@ -38,7 +38,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #346538; outline-offs
 #adminFrame:has([data-hide-nav]) .admin-nav { display: none; }
 
 ::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-thumb { border-radius: 999px; background: #cdd5ce; }
+::-webkit-scrollbar-thumb { border-radius: var(--radius-full); background: var(--sage-200); }
 
 @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes slideDown { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: translateY(0); } }

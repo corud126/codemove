@@ -10,7 +10,7 @@
  *  data-countdown="초"        남은 시간 표시 (24시간 이상 N일 N시간, 미만 HH:MM:SS) + data-suffix 문구
  */
 (function () {
-  const DOC_WIDTH = 580, ZOOM_MIN = 100, ZOOM_MAX = 300;
+  const DOC_WIDTH = 700, ZOOM_MIN = 100, ZOOM_MAX = 300;
 
   function toast(message) {
     let el = document.querySelector('.save-toast');
@@ -34,7 +34,18 @@
     const padTop = () => parseFloat(getComputedStyle(body).paddingTop) || 0;
     let zoom = ZOOM_MIN;
 
-    const scale = (z) => (body.clientWidth / DOC_WIDTH) * (z / 100);
+    // 100% = 종이 한 장이 상하좌우 같은 여백으로 화면 안에 통째로 들어오는 크기 (아래 '확인' 버튼 영역 제외)
+    const GAP = 20;
+    const footer = sheet.querySelector('.ed-doc-footer');
+    const hintEl = sheet.querySelector('.ed-doc-hint');
+    const reserve = () => (footer ? footer.offsetHeight : 0) + (hintEl && !sheet.classList.contains('is-zoomed') ? hintEl.offsetHeight + 12 : 0);
+    const docH = () => DOC_WIDTH * 1.414;
+    const fit = () => {
+      const availW = body.clientWidth - GAP * 2;
+      const availH = body.clientHeight - reserve() - GAP * 2;
+      return Math.max(0.1, Math.min(availW / DOC_WIDTH, availH / docH()));
+    };
+    const scale = (z) => fit() * (z / 100);
 
     // 확대 기준점(fx, fy: body 기준 좌표)이 화면에서 제자리에 있도록 스크롤 보정
     function setZoom(next, fx, fy) {
@@ -51,6 +62,7 @@
     }
 
     function render() {
+      if (footer) { body.style.setProperty('--doc-footer-h', reserve() + 'px'); if (hintEl) hintEl.style.bottom = (footer.offsetHeight + 6) + 'px'; }
       doc.style.setProperty('--quote-zoom', scale(zoom).toFixed(4));
       const zoomed = Math.round(zoom) !== ZOOM_MIN;
       pill.hidden = !zoomed;
@@ -190,6 +202,40 @@
     });
   });
 
+  // ── 계좌번호 복사 (예약 상세 입금 안내) ──
+  document.querySelectorAll('[data-copy]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(el.dataset.copy); toast('계좌번호를 복사했어요'); } catch (_) { toast(el.dataset.copy); }
+    });
+  });
+
+  // ── 견적 확정 안내창: 예약 확정 + 계약금 입금 안내 (계좌이체 → 관리자가 입금 확인 후 결제 완료) ──
+  function showPayGuide(p, next) {
+    const layer = document.getElementById('payGuide');
+    if (!layer || !window.CodeMove) return false;
+    const set = (sel, v) => { const el = layer.querySelector(sel); if (el) el.textContent = v || ''; };
+    const hasAccount = !!p.account;
+    layer.querySelectorAll('[data-pay-account-row]').forEach((r) => { r.hidden = !hasAccount; });
+    layer.querySelector('[data-pay-none]').hidden = hasAccount;
+    set('[data-pay-account]', hasAccount ? `${p.bank} ${p.account}` : '');
+    set('[data-pay-holder]', p.holder);
+    set('[data-pay-amount]', p.amount);
+    set('[data-pay-depositor]', p.depositor);
+    if (hasAccount) layer.querySelector('[data-pay-copy]').dataset.copy = p.account;
+    layer.dataset.next = next;
+    window.CodeMove.open(layer);
+    return true;
+  }
+
+  // [예약 상세 보기]: 확정 뒤면 예약 상세로(확정한 견적 화면은 기록에서 뺌), ?pay=open 미리보기면 닫기만
+  document.querySelectorAll('[data-pay-done]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      const layer = el.closest('[data-layer]');
+      if (layer.dataset.next) location.replace(layer.dataset.next); else if (window.CodeMove) window.CodeMove.close(layer);
+    });
+  });
+
   // ── 견적 확정 → 예약 생성 ──
   document.querySelectorAll('[data-quote-confirm]').forEach((btn) => {
     btn.addEventListener('click', async (e) => {
@@ -198,7 +244,8 @@
       btn.dataset.busy = '1';
       const result = await post(btn.dataset.quoteConfirm, { updatedAt: btn.dataset.updatedAt || '' });
       delete btn.dataset.busy;
-      if (result.ok && result.redirect) { location.href = result.redirect; return; }
+      if (result.ok && result.redirect && result.payment && showPayGuide(result.payment, result.redirect)) return;
+      if (result.ok && result.redirect) { location.replace(result.redirect); return; }
       toast(result.message || '잠시 후 다시 시도해 주세요.');
       if (result.message && result.message.startsWith('견적이 변경')) setTimeout(() => location.reload(), 1500);
     });

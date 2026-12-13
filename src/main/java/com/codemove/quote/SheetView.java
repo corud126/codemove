@@ -36,10 +36,12 @@ public record SheetView(String companyName, String customer, String phone, Strin
 					new OptionRow("홈씨어터", "분리", "설치", false, false, "0"),
 					new OptionRow("수작업", "계단", "승강기", false, false, "0"),
 					new OptionRow("안마의자", "분리", "설치", false, false, "0"),
-					new OptionRow("에어컨", "탈착", "설치", false, false, "0")),
+					new OptionRow("에어컨", "탈착", "설치", false, false, "0"),
+					new OptionRow("삼성그랑데", "분리", "설치", false, false, "0"),
+					new OptionRow("LG워시타워", "분리", "설치", false, false, "0")),
 			"반포장",
 			List.of(new TransportRow("사다리차", true, true), new TransportRow("승강기", false, false),
 					new TransportRow("계단작업", false, false)),
 			"3.5톤", "파손 주의 물품 별도 포장", "1,050,000", "270,000", "20,000", "1,340,000", "3", "150,000", "8",
-			"120,000", "270,000", "134,000", "1,206,000", "김선국　(서명) / H.P　010-9445-8224");
+			"120,000", "270,000", "134,000", "1,206,000", "홍길동　(서명) / H.P　010-0000-0000");
 }

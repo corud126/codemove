@@ -11,6 +11,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.codemove.common.address.MoveDistance;
 import com.codemove.common.code.CodeService;
 import com.codemove.domain.MoveRequest;
 import com.codemove.domain.Quote;
@@ -27,7 +28,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 견적 요청 제출: 요청 · 영상 · 품목 저장과 동시에 견적서 초안(QUOTE_STATUS 01 견적 검토)을 만든다 (ERD 0단계).
- * 부피·금액은 화면 값을 믿지 않고 ItemCatalog · PriceCalculator 로 다시 계산한다.
+ * 부피·금액은 화면 값을 믿지 않고 ItemCatalog(품목기준표) · PriceCalculator(요금표) 로 다시 계산한다.
  * 입력이 잘못되면 화면에 보여줄 문구로 IllegalArgumentException 을 던진다.
  */
 @Service
@@ -46,6 +47,7 @@ public class MoveRequestService {
 	private final PriceCalculator priceCalculator;
 	private final CodeService codeService;
 	private final AvailabilityService availabilityService;
+	private final MoveDistance moveDistance;
 
 	/** 저장할 품목 · 합계 · 예상 금액 */
 	public record Calculation(List<RequestItem> items, int count, BigDecimal cbm, PriceCalculator.Estimate estimate) {
@@ -80,7 +82,9 @@ public class MoveRequestService {
 		int count = items.stream().mapToInt(RequestItem::getQuantity).sum();
 		BigDecimal cbm = items.stream().map(RequestItem::getVolume).reduce(BigDecimal.ZERO, BigDecimal::add);
 		String pack = codeService.codeOf("PACK_TYPE", form.pack());
-		return new Calculation(items, count, cbm, priceCalculator.estimate(cbm, pack));
+		LocalDate date = parseDate(form.date());
+		Double km = form.from() != null && form.to() != null ? moveDistance.km(form.from().road(), form.to().road()) : null;
+		return new Calculation(items, count, cbm, priceCalculator.estimate(cbm, pack, date, km));
 	}
 
 	/** 요청 저장 + 견적서 초안 생성. 요청 ID 를 돌려준다 */
@@ -97,9 +101,13 @@ public class MoveRequestService {
 		}
 		QuoteForm.Address from = checkAddress(form.from());
 		QuoteForm.Address to = checkAddress(form.to());
+		// 예상 금액은 날짜 없이도 볼 수 있지만(/quote/estimate), 견적 요청은 날짜가 있어야 한다 (12-02 결정: 날짜 미정 요청은 승인할 수 없어 관리자가 따로 연락해야 했음)
 		LocalDate date = parseDate(form.date());
-		String time = date == null ? null : codeService.codeOf("PREFER_TIME", form.time());
-		if (date != null && (time == null || !availabilityService.isAvailable(date))) {
+		if (date == null) {
+			throw new IllegalArgumentException("견적을 요청하려면 이사 날짜를 골라 주세요.");
+		}
+		String time = codeService.codeOf("PREFER_TIME", form.time());
+		if (time == null || !availabilityService.isAvailable(date)) {
 			throw new IllegalArgumentException("선택한 날짜는 예약할 수 없어요. 다른 날짜를 골라 주세요.");
 		}
 
@@ -150,7 +158,7 @@ public class MoveRequestService {
 		quote.setToAddress(joinAddress(request.getToAddress(), request.getToDetail()));
 		quote.setWorkDate(request.getMoveDate());
 		quote.setWorkType(request.getPackType());
-		quote.setVolumeTon(priceCalculator.ton(calc.cbm()));
+		quote.setVolumeTon(calc.estimate().ton());
 		quote.setMovingCost(movingCost);
 		quote.setTotalAmount(movingCost);
 		quote.setDepositAmount(deposit);

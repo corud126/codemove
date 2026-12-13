@@ -31,6 +31,7 @@
     })();
   </script>
   <title th:text="${title} + ' | 명품익스프레스'">명품익스프레스</title>
+  <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/user/app.css}">
   <th:block th:replace="${links}"/>
 </head>
@@ -65,8 +66,9 @@
   </div>
 </div>
 
-<!--/* 뒤로 가기 버튼. href 미지정 시 history.back() */-->
-<a th:fragment="back(href)" class="action back" th:href="${href} ?: '#'" th:attr="data-back=${href == null}" aria-label="뒤로 가기">
+<!--/* 뒤로 가기 버튼: 들어온 화면으로 돌아간다 (js/nav.js)
+  href = 들어온 기록이 없을 때(알림·문자 링크로 바로 열림, 새 탭) 갈 기본 상위 화면. 미지정 시 홈 */-->
+<a th:fragment="back(href)" class="action back" th:href="${href} ?: @{/}" data-back="true" aria-label="뒤로 가기">
   <img alt="" th:src="@{/images/user/4bbcf.svg}">
 </a>
 
@@ -124,6 +126,7 @@
 </th:block>
 
 <th:block th:fragment="scripts">
+  <script th:src="@{/js/nav.js}"></script>
   <script th:src="@{/js/user/app.js}"></script>
 </th:block>
 

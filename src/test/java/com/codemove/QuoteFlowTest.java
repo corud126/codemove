@@ -29,7 +29,9 @@ import com.codemove.request.PriceCalculator;
 import com.codemove.web.user.HomeController;
 
 /** 이사 견적 요청: 영상 → 분석 → 예상 금액 → 제출(요청 + 견적서 초안). 팀 DB 사용, 테스트마다 롤백 */
-@SpringBootTest(properties = "codemove.quote.upload-dir=build/test-uploads")
+// 주소 검색은 외부(카카오) 호출 없이 예시 주소로: 로컬 설정의 카카오 키를 비운다
+@SpringBootTest(properties = { "codemove.quote.upload-dir=build/test-uploads", "codemove.kakao.rest-api-key=",
+		"codemove.oauth.providers.kakao.client-id=" })
 @AutoConfigureMockMvc
 @Transactional
 class QuoteFlowTest {
@@ -78,7 +80,7 @@ class QuoteFlowTest {
 				.session(session))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.fileName").value("우리집.mp4"));
 		mvc.perform(post("/quote/analyze").session(session))
-				.andExpect(status().isOk())
+				.andExpect(status().isOk()).andExpect(jsonPath("$.state").value("DONE")) // 테스트는 Gemini 키가 없어 더미로 바로 끝남
 				.andExpect(jsonPath("$.items[0].name").value("냉장고"))
 				.andExpect(jsonPath("$.items[0].size").value("중형"))
 				.andExpect(jsonPath("$.items[2].review").value(true));
@@ -86,10 +88,11 @@ class QuoteFlowTest {
 
 	@Test
 	void tonRule() {
-		assertThat(priceCalculator.ton(new BigDecimal("4.0"))).isEqualByComparingTo("1.0");
-		assertThat(priceCalculator.ton(new BigDecimal("7.7"))).isEqualByComparingTo("1.5");
-		assertThat(priceCalculator.ton(new BigDecimal("12.8"))).isEqualByComparingTo("2.5");
-		assertThat(priceCalculator.ton(new BigDecimal("30.0"))).isEqualByComparingTo("5.0");
+		// 적재 부피 = 물품 부피 × 2.0 → 5톤(35) 채우고 남은 짐은 "1톤 2대"와 "들어가는 가장 작은 차" 중 톤 합이 작은 쪽
+		assertThat(priceCalculator.ton(new BigDecimal("4.0"))).isEqualByComparingTo("1"); // 8 → 1톤
+		assertThat(priceCalculator.ton(new BigDecimal("7.7"))).isEqualByComparingTo("2"); // 15.4 → 1톤 2대 < 2.5톤
+		assertThat(priceCalculator.ton(new BigDecimal("12.8"))).isEqualByComparingTo("5"); // 25.6 > 3.5톤(25) → 5톤
+		assertThat(priceCalculator.ton(new BigDecimal("30.0"))).isEqualByComparingTo("8.5"); // 60 → 5톤 + 3.5톤
 	}
 
 	@Test
@@ -99,7 +102,11 @@ class QuoteFlowTest {
 
 		mvc.perform(post("/quote/estimate").session(session).contentType(MediaType.APPLICATION_JSON).content(form(date)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.count").value(16));
+				.andExpect(jsonPath("$.count").value(16))
+				// 6.43 × 2.0 = 12.86 → 1톤 2대(2톤) · 일반 2톤 기본요금 17~22만 (요금표, 할증 · 거리 전)
+				.andExpect(jsonPath("$.ton").value(2)).andExpect(jsonPath("$.trucks").value("1톤 × 2"))
+				.andExpect(jsonPath("$.min").value(org.hamcrest.Matchers.greaterThanOrEqualTo(170000)))
+				.andExpect(jsonPath("$.km").doesNotExist());
 
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON).content(form(date)))
 				.andExpect(status().isOk()).andExpect(jsonPath("$.redirect").value("/quote/complete"));
@@ -111,8 +118,8 @@ class QuoteFlowTest {
 		assertThat(req.get("PREFER_TIME")).isEqualTo("01");
 		assertThat(req.get("FROM_DETAIL")).isEqualTo("301호");
 		assertThat(req.get("TO_DETAIL")).isNull();
-		// 1.8 + 2.1 + 4.6 + 0.5×1.25 = 9.13 CBM
-		assertThat((BigDecimal) req.get("AI_CBM")).isEqualByComparingTo("9.13");
+		// 품목기준표(로컬 CSV) 품목 · 크기별 CBM: 냉장고 중 0.68 + 소파 중 1.80 + 이사박스 중 0.077×13 = 1.00 + 피아노 대 2.95 = 6.43
+		assertThat((BigDecimal) req.get("AI_CBM")).isEqualByComparingTo("6.43");
 		// AI 품목 3개 신뢰도 평균 (사용자 추가 품목 제외)
 		assertThat(((BigDecimal) req.get("AI_CONFIDENCE")).intValue()).isEqualTo((96 + 62 + 91) / 3);
 		Long requestId = ((BigDecimal) req.get("REQUEST_ID")).longValue();
@@ -138,16 +145,18 @@ class QuoteFlowTest {
 	}
 
 	@Test
-	void undecidedDateUsesRangeMiddle() throws Exception {
+	void undecidedDateShowsRangeButCannotRequest() throws Exception {
 		uploadAndAnalyze();
+		// 날짜 없이 예상 금액(범위)은 볼 수 있다
+		mvc.perform(post("/quote/estimate").session(session).contentType(MediaType.APPLICATION_JSON).content(form(null)))
+				.andExpect(status().isOk()).andExpect(jsonPath("$.min").isNumber()).andExpect(jsonPath("$.max").isNumber());
+		// 견적 요청은 날짜가 있어야 한다 (12-02: 날짜 미정 요청은 승인할 수 없어 관리자가 따로 연락해야 했음)
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON).content(form(null)))
-				.andExpect(status().isOk());
-		Map<String, Object> row = jdbc.queryForMap("SELECT R.MOVE_DATE, R.PREFER_TIME, R.AI_EST_MIN, R.AI_EST_MAX, Q.MOVING_COST "
-				+ "FROM TBL_MOVE_REQUEST R JOIN TBL_QUOTE Q ON Q.REQUEST_ID = R.REQUEST_ID WHERE R.MEMBER_ID = ?", memberId);
-		assertThat(row.get("MOVE_DATE")).isNull();
-		assertThat(row.get("PREFER_TIME")).isNull();
-		long mid = (((BigDecimal) row.get("AI_EST_MIN")).longValue() + ((BigDecimal) row.get("AI_EST_MAX")).longValue()) / 2;
-		assertThat(((BigDecimal) row.get("MOVING_COST")).longValue()).isEqualTo(Math.round(mid / 10000.0) * 10000);
+				.andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("견적을 요청하려면 이사 날짜를 골라 주세요."));
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM TBL_MOVE_REQUEST WHERE MEMBER_ID = ?", Integer.class, memberId)).isZero();
+		// 확정 마감(기본: 이사 전날) 안쪽 날짜(오늘)도 요청할 수 없다
+		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON)
+				.content(form(LocalDate.now().toString()))).andExpect(status().isBadRequest());
 	}
 
 	@Test
@@ -158,6 +167,11 @@ class QuoteFlowTest {
 		// 동영상이 아닌 파일
 		mvc.perform(multipart("/quote/video").file(new MockMultipartFile("video", "a.txt", "text/plain", new byte[] { 1 }))
 				.session(session)).andExpect(status().isBadRequest());
+		// 분석이 받지 않는 동영상 형식 (mp4 · mov · webm 만)
+		mvc.perform(multipart("/quote/video").file(new MockMultipartFile("video", "a.avi", "video/x-msvideo", new byte[] { 1 }))
+				.session(session)).andExpect(status().isBadRequest());
+		// 분석 시작 전 상태 조회
+		mvc.perform(get("/quote/analyze/status").session(session)).andExpect(status().isBadRequest());
 		uploadAndAnalyze();
 		// 지난 날짜
 		mvc.perform(post("/quote").session(session).contentType(MediaType.APPLICATION_JSON)

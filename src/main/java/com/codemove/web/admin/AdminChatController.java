@@ -192,6 +192,7 @@ public class AdminChatController {
 
 	@GetMapping("/answers")
 	public String answers(Model model) {
+		model.addAttribute("botStats", chatbotAdminService.botStats(30));
 		model.addAttribute("topicData", chatbotAdminService.topics().stream().map(this::topicData).toList());
 		return "admin/chat/answers";
 	}

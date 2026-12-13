@@ -137,17 +137,17 @@
 
 ## 7. 개발 기술 및 환경
 
-| 구분 | 계획 및 현황 |
-| --- | --- |
-| 최종 Frontend | HTML, CSS, JavaScript, Thymeleaf (계획) |
-| 화면 시연 | Figma Make, React, TypeScript, Tailwind CSS, Vite |
-| Backend | Java, Spring Boot (계획) |
-| Database | MariaDB 10.5 (계획) |
-| 영상 분석 AI | OpenCV, YOLO 객체 탐지 (검토 중) |
-| 챗봇 | OpenAI API 또는 Google Dialogflow (검토 중) |
-| 외부 API | 특일 정보 조회 API(공휴일), 알림톡·문자 발송 (검토 중) |
-| 배포 | AWS (계획) |
-| 버전 관리 | Git / GitHub |
+| 구분 | 현재 사용 (2026-12 기준) | 처음 계획 (v0.1) |
+| --- | --- | --- |
+| Frontend | Thymeleaf, HTML · CSS · JavaScript (모바일 우선, 쉬운 모드, 디자인 토큰 `tokens.css`) | HTML, CSS, JavaScript, Thymeleaf |
+| 화면 시연 | Figma Make, 프로토타입(한 파일 HTML) | Figma Make, React, TypeScript, Tailwind CSS, Vite |
+| Backend | Java 17, Spring Boot 4, MyBatis, Gradle | Java, Spring Boot |
+| Database | Oracle 11g XE | MariaDB 10.5 |
+| 영상 분석 AI | Google Gemini API (영상 입력 → 품목 JSON, 품목 기준표로 부피 · 톤 계산) — `feat/video-analysis` 브랜치에서 검증 중 | OpenCV, YOLO 객체 탐지 |
+| 챗봇 | DB 시나리오 기반 자동 답변(관리자가 주제 · 답변 관리) + 상담원 연결 (외부 AI 연동은 검토 중) | OpenAI API 또는 Google Dialogflow |
+| 외부 API | 카카오 · 네이버 간편 로그인, 카카오 로컬(주소 검색 · 좌표), 공공데이터포털 특일 정보(공휴일). 문자 발송은 운영 전까지 서버 로그로 대체 | 특일 정보 조회 API, 알림톡 · 문자 발송 |
+| 배포 | 12월 말 예정 | AWS |
+| 버전 관리 · AI 협업 | Git / GitHub, Claude Code (개발 · 디버깅) | Git / GitHub |
 
 > 실제 계정, 비밀번호, API Key 및 개인정보는 저장소에 올리지 않습니다.
 
@@ -168,7 +168,7 @@
 | 프로젝트 계획서 | 목적·범위·기능·역할·일정 (v0.1) | [`PROJECT.md`](PROJECT.md) |
 | Use Case | 사용자 Use Case 12개(UC-U-01~12) · 관리자 Use Case 12개(UC-A-01~12) | `docs/usecase/` |
 | 화면설계서 (통합본) | 사용자 34개(SCR-U-001~034) + 관리자 23개(SCR-A-001~023), 총 57개 화면 · 70장 — 작성 원칙, 화면구성도, 화면 목록, 스토리보드, 제출 전 체크리스트 | `docs/ui/` |
-| 논리·물리 ERD | 테이블 23개, 테이블 정의서, 코드 정의, DDL | `docs/erd/` |
+| 논리·물리 ERD | 설계 테이블 23개 → 화면 기준 4단계 수정 후 26개(DDL 기준), 테이블 정의서, 코드 정의, DDL | `docs/erd/` |
 | Figma Make | 사용자 앱·관리자 화면 프로토타입 | 팀 공유 링크 추가 |
 
 ## 10. 프로젝트 폴더 구조
@@ -199,17 +199,19 @@ codemove-myungpum-express/
 - [x] 사용자 화면설계서 작성 (주요 기능 + 기타 기능)
 - [x] 사용자·관리자 화면설계서 통합본 작성
 - [x] 논리·물리 ERD 및 테이블 정의서 작성 (화면 기준 검토 완료)
-- [ ] 개발환경 및 GitHub 설정, 팀원별 Clone 확인
-- [ ] DAO · Service · Controller · View 개발
-- [ ] AI 영상 분석 모델·챗봇 연동
-- [ ] 통합 테스트, 서버 배포 및 매뉴얼 작성
+- [x] 개발환경 및 GitHub 설정
+- [x] Mapper · Service · Controller · View 개발, DB 연동 (회원 · 견적 · 예약 · 일정 · 채팅 · 알림 · 후기 · 관리자)
+- [x] 외부 API 연동 (카카오 · 네이버 로그인, 카카오 주소 검색, 공휴일)
+- [ ] AI 영상 분석: Gemini 분석 · 부피 · 톤 계산 구현, 대표님 견적서로 정확도 검증 중 (`feat/video-analysis`)
+- [ ] 챗봇 외부 AI 연동
+- [ ] 통합 테스트, 서버 배포 및 매뉴얼 작성 (자동화 테스트는 기능별로 작성 중)
 
 ## 12. 확인이 필요한 사항
 
 | 항목 | 현재 상태 | 대응 계획 |
 | --- | --- | --- |
 | 이사 단가 산정 기준 | 확인 필요 | 대표님 실제 견적 기준과 공개 단가표 비교 후 확정 |
-| 영상 분석 AI 정확도 | 검토 중 | 오픈소스 모델 활용 가능 여부 검토, 샘플 영상 테스트 |
+| 영상 분석 AI 정확도 | 검증 중 | Gemini 로 결정. 실제 집 영상과 대표님 견적서를 비교해 톤 일치 · 부피 정확도 90% 이상 확인 |
 | 견적서 AI 인식 | 검토 중 | 실제 종이 견적서 샘플로 항목 인식률 확인 |
 | 외부 API 비용 | 확인 필요 | 챗봇·알림톡·문자 무료 사용량 확인 및 대체 방식 검토 |
 
@@ -231,3 +233,4 @@ codemove-myungpum-express/
 | v0.3 | 2026-10-28 | 사용자 화면설계서 추가, 최종 화면 기준으로 기능·상태 흐름·ERD(테이블 23개) 갱신 | 김혜완 |
 | v0.4 | 2026-10-28 | 화면설계서 통합본 반영(Use Case 연결), 팀 업무 분장 갱신 | 김혜완 |
 | v0.5 | 2026-11-01 | 개발 범위 갱신 (필수: 고객 핵심 6개·관리자 우선순위 6개, 제외 범위 정리) | 김혜완 |
+| v0.6 | 2026-12-02 | 개발 기술을 실제 사용 기준으로 갱신(Oracle · Spring Boot 4 · MyBatis · Gemini, 처음 계획과 나란히), ERD 테이블 수(23 → 26), 진행 현황 · 확인 사항 갱신 | 신채경 |
