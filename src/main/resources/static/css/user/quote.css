@@ -436,3 +436,13 @@
 .q-check ul { margin: var(--space-8) 0 0; padding-left: var(--space-18); }
 .q-check li { color: var(--text-secondary); font-size: var(--font-14); line-height: 1.5; }
 .q-check li + li { margin-top: var(--space-4); }
+
+/* 분석 진행률: 그림 카드 테두리가 예상 시간만큼 파랗게 차오름 (끝나면 한 바퀴), 아래에 % · 남은 시간 */
+.q-eta-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.q-eta-ring rect { fill: none; stroke-width: 1.7; }
+.q-eta-ring .t { stroke: #dbe7f8; }
+.q-eta-ring .f { stroke: var(--blue-500); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .8s linear; }
+.q-analysis .q-eta { margin-top: var(--space-12); display: flex; align-items: center; gap: var(--space-6); font-size: var(--font-14); color: var(--text-secondary); }
+.q-analysis .q-eta b { font-family: "Pretendard:Bold"; color: var(--blue-700); }
+.q-analysis .q-eta span { margin: 0; font-size: var(--font-14); color: var(--text-secondary); }
+.q-analysis .q-eta span::before { content: "·"; margin-right: var(--space-6); color: var(--text-tertiary); }
