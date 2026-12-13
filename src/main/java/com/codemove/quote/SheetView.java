@@ -43,5 +43,5 @@ public record SheetView(String companyName, String customer, String phone, Strin
 			List.of(new TransportRow("사다리차", true, true), new TransportRow("승강기", false, false),
 					new TransportRow("계단작업", false, false)),
 			"3.5톤", "파손 주의 물품 별도 포장", "1,050,000", "270,000", "20,000", "1,340,000", "3", "150,000", "8",
-			"120,000", "270,000", "134,000", "1,206,000", "김선국　(서명) / H.P　010-9445-8224");
+			"120,000", "270,000", "134,000", "1,206,000", "홍길동　(서명) / H.P　010-0000-0000");
 }
