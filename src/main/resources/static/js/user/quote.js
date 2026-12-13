@@ -257,7 +257,44 @@
   const POLL_MS = 4000;
   const ANALYZING_SUB = '촬영한 영상을 바탕으로 짐의 종류와 부피를 확인합니다.';
   const DONE_SUB = '품목을 눌러 크기와 수량을 고칠 수 있어요.';
+  /*
+   * 진행률: Gemini 는 진행 상황을 알려 주지 않아 예상 시간(ETA_SEC, 실측 30~40초) 기준으로 채운다.
+   * 예상 시간까지 90%, 넘으면 99% 쪽으로 천천히, 끝나면 100%. 서버가 알려 준 경과 시간(elapsedSec)에 맞춘다
+   */
+  const ETA_SEC = 40;
+  let etaStart = 0;
+  let etaTimer = null;
+  function etaShow(elapsedSec) {
+    const box = $('[data-q-eta]', root);
+    if (!box) return;
+    if (elapsedSec != null) etaStart = Date.now() - elapsedSec * 1000;
+    else if (!etaStart) etaStart = Date.now();
+    box.hidden = false;
+    $('[data-q-eta-ring]', root).removeAttribute('hidden');
+    clearInterval(etaTimer);
+    etaTick();
+    etaTimer = setInterval(etaTick, 1000);
+  }
+  function etaTick() {
+    if (state.step !== 2 || state.analysis === 'done') { etaStop(); return; }
+    const t = (Date.now() - etaStart) / 1000;
+    const pct = t < ETA_SEC ? 90 * t / ETA_SEC : 90 + 9 * (1 - Math.exp(-(t - ETA_SEC) / ETA_SEC));
+    const left = Math.ceil(ETA_SEC - t);
+    $('[data-q-eta-bar]', root).style.strokeDashoffset = 100 - pct;
+    $('[data-q-eta-pct]', root).textContent = `${Math.floor(pct)}%`;
+    $('[data-q-eta-text]', root).textContent = left > 0 ? `약 ${left}초 남았어요` : '거의 다 됐어요';
+  }
+  function etaStop(done) {
+    clearInterval(etaTimer);
+    etaStart = 0;
+    if (done) {
+      $('[data-q-eta-bar]', root).style.strokeDashoffset = 0;
+      $('[data-q-eta-pct]', root).textContent = '100%';
+    }
+  }
   async function analyze(again) {
+    etaStart = 0;
+    etaShow();
     const [result] = await Promise.all([postJson(`/quote/analyze${again ? '?again=true' : ''}`, {}),
       new Promise((r) => { analysisTimer = setTimeout(r, 1200); })]);
     handleAnalysis(result);
@@ -275,9 +312,11 @@
     }
     if (result.state === 'RUNNING') {
       $('[data-q-analyzing-sub]', root).textContent = '몇 분 걸릴 수 있어요. 화면을 나가도 분석이 끝나면 알림으로 알려 드려요.';
+      etaShow(result.elapsedSec);
       analysisTimer = setTimeout(pollAnalysis, POLL_MS);
       return;
     }
+    etaStop(true);
     $('[data-q-analyzing-sub]', root).textContent = ANALYZING_SUB;
     const outcome = result.outcome;
     if (result.state === 'FAILED') {

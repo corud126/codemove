@@ -593,7 +593,25 @@
       if (!live) setTimeout(() => go('state=review'), 1800);
       else {
         const started = Date.now();
+        // 진행률: AI 는 진행 상황을 알려 주지 않아 예상 시간(실측 20초 안팎) 기준으로 채우고, 끝나면 100%
+        const ETA_SEC = 25;
+        const eta = $('[data-reg-eta]', reg);
+        const tick = () => {
+          const t = (Date.now() - started) / 1000;
+          const pct = t < ETA_SEC ? 90 * t / ETA_SEC : 90 + 9 * (1 - Math.exp(-(t - ETA_SEC) / ETA_SEC));
+          const left = Math.ceil(ETA_SEC - t);
+          $('[data-reg-eta-bar]', reg).style.strokeDashoffset = 100 - pct;
+          $('[data-reg-eta-pct]', eta).textContent = `${Math.floor(pct)}%`;
+          $('[data-reg-eta-text]', eta).textContent = left > 0 ? `약 ${left}초 남았어요` : '거의 다 됐어요';
+        };
+        let etaTimer = null;
+        if (eta) { eta.hidden = false; $('[data-reg-eta-ring]', reg).removeAttribute('hidden'); tick(); etaTimer = setInterval(tick, 1000); }
         post(`${base}/read`).then((res) => {
+          clearInterval(etaTimer);
+          if (eta) {
+            $('[data-reg-eta-bar]', reg).style.strokeDashoffset = 0;
+            $('[data-reg-eta-pct]', eta).textContent = '100%';
+          }
           // 화면 전환이 너무 빠르지 않게 최소 1.2초는 읽는 중 화면을 보여 준다
           setTimeout(() => go(res.ok ? `state=${res.next}` : 'state=photo-preview'), Math.max(0, 1200 - (Date.now() - started)));
         });
