@@ -1,6 +1,6 @@
-# 영상 분석 테스트 (feat/video-analysis)
+# 영상 분석
 
-기준: `기타/codemove_video_test_guide_v2.md` (로컬 문서). 지금은 **견적 흐름에 연결하지 않은 검증 단계**다.
+기준: `기타/codemove_video_test_guide_v2.md` (로컬 문서). 2026-12-08 에 **고객 견적 흐름에 연결**했다(`request.CustomerVideoAnalysis`, Gemini 1회 분석). 1~5장은 연결 전 검증 단계에서 쓴 기록이다. (갱신: 2026-12-14, 신채경 · Claude)
 
 ## 1. 기존 프로젝트 분석 (1단계)
 
@@ -54,13 +54,13 @@ videoanalysis/
 | 단계 | 상태 |
 |---|---|
 | 1. 기존 프로젝트 분석 | 이 문서 |
-| 2. 테스트 화면 · 업로드 | 완료 (형식 · 300MB · 120초 검증, 14MB 넘으면 Gemini Files API) |
-| 3. AI 연동 | 코드 완료, **키 받으면 실제 영상으로 검증 필요** |
+| 2. 테스트 화면 · 업로드 | 완료 (형식 · 500MB 검증, 길이 제한 없음, 14MB 넘으면 Gemini Files API) |
+| 3. AI 연동 | 완료, 실제 영상으로 검증 (`house-01-calibration.md` · `multi-house-2026-12.md`) |
 | 4. DB 매핑 | 완료 (CSV 기준표) |
 | 5. 부피 · 무게 | 완료 (`VideoAnalysisUnitTest`) — 무게는 가전 6종만, 에어컨 · 가구는 공식 무게 없음 |
 | 6. 토큰 · 비용 · 시간 | 기록 완료, 단가는 설정 필요 |
-| 7. 반복 테스트 · 비교 | 다시 분석 · CSV 내보내기 있음. 정답 비교는 영상 확보 후 |
-| 8. 견적 기능 통합 | 아직 (`VideoAnalyzer` 구현체로 연결 예정) |
+| 7. 반복 테스트 · 비교 | 완료 (반복 분석 · 3회 합치기 · 정답 목록 비교 · CSV 내보내기) |
+| 8. 견적 기능 통합 | 완료 (2026-12-08, `request.CustomerVideoAnalysis`) |
 
 ## 5. 알려진 한계
 
