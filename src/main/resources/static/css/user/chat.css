@@ -24,7 +24,7 @@
 .chat-message-time { color: var(--text-placeholder); font-size: var(--font-10); line-height: 11px; }
 
 /* 입력창 */
-.chat-input { left: 12px; right: 12px; bottom: 12px; min-height: 52px; padding: var(--space-6); border-radius: var(--radius-28); box-shadow:  var(--shadow-sm); }
+.chat-input { left: 12px; right: 12px; bottom: max(12px, calc(var(--safe-bottom) + 8px)); min-height: 52px; padding: var(--space-6); border-radius: var(--radius-28); box-shadow:  var(--shadow-sm); }
 .chat-input-row { min-height: 40px; gap: var(--space-10); }
 .chat-attach, .chat-send { width: 40px; height: 40px; }
 .chat-attach { background: var(--bg-subtle); }

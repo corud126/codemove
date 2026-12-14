@@ -13,7 +13,7 @@
 .quote-screen .flow-subtitle { margin-top: var(--space-12); color: var(--text-tertiary); font-size: var(--font-14); line-height: 1.4; letter-spacing: 0; }
 .q-voice { display: none; }
 
-.quote-screen .flow-next { left: 24px; right: 24px; bottom: 44px; min-height: 56px; border-radius: var(--radius-16); font-family: "Pretendard:Bold"; font-size: var(--font-17); letter-spacing: -.2px; }
+.quote-screen .flow-next { left: 24px; right: 24px; bottom: max(44px, calc(var(--safe-bottom) + var(--space-16))); min-height: 56px; border-radius: var(--radius-16); font-family: "Pretendard:Bold"; font-size: var(--font-17); letter-spacing: -.2px; }
 .quote-screen .flow-next:disabled { background: var(--bg-muted); color: var(--text-placeholder); cursor: not-allowed; }
 .q-bottom-fade { display: none; }
 
@@ -266,7 +266,7 @@
 .easy-mode .quote-screen .flow-head > span { min-width: 34px; color: var(--text-brand); font-family: "Pretendard:Bold"; font-size: var(--font-15); }
 .easy-mode .quote-screen .flow-kicker { display: none; }
 .easy-mode .q-voice { display: flex; justify-content: flex-end; padding-top: var(--space-18); }
-.easy-mode .quote-screen .flow-head { background: rgb(251 252 250 / .96); }
+.easy-mode .quote-screen .flow-head { background: rgb(247 248 246 / .96); }
 .easy-mode .q-voice .easy-voice-guide { min-height: 52px; padding: 0 var(--space-16); gap: var(--space-10); border: var(--border-width-medium) solid var(--border-accent-subtle); border-radius: var(--radius-full); background: var(--bg-default); color: var(--text-accent); display: flex; align-items: center; box-shadow: none; }
 .easy-mode .q-voice .easy-voice-guide.active { padding-right: var(--space-18); border-color: var(--orange); background: var(--bg-accent); color: var(--text-on-brand); box-shadow: 0 5px 14px rgb(245 131 26 / .22); }
 .easy-mode .easy-voice-guide > span[hidden] { display: none; }
