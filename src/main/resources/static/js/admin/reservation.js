@@ -69,48 +69,13 @@
   // 실데이터는 서버가 준 번호(data-quote-no · data-rsv-no), 더미는 견적일 기준 (더미: 신청일)
   const estimateNo = (r) => r.dataset.quoteNo || `QT-20${digits(r.dataset.applied)}-${no(r)}`;
 
-  // 날짜 검색어 → 목록 날짜(YY.MM.DD)와 비교할 함수. 날짜 형태가 아니면 null
-  // 입력 중에도 결과가 따라오도록 마지막 숫자는 앞부분만 맞으면 통과시킨다.
-  // 숫자만: 2 → 26 → 2603 → 260325 / 2 → 20 → 2026 → 20260325 / 03 → 0325(월일)
-  // 구분자: 26.03.25 · 2026-03-25 · 2026.03 · 3.25 · 3월 25일 · 2025년 11월
-  function dateMatcher(q) {
-    const text = q.replace(/년|월/g, '.').replace(/일/g, '').trim();
-    if (!/^[\d.\s/-]+$/.test(text)) return null;
-
-    if (!/[.\s/-]/.test(text)) {
-      return (date) => {
-        const d = date.replace(/\D/g, '');               // YYMMDD
-        return d.startsWith(text) || `20${d}`.startsWith(text) || d.slice(2).startsWith(text)
-          || d.slice(2, 4) === `0${text}`;               // 3 → 3월 (3.25 · 3월 입력 시작)
-      };
-    }
-
-    const parts = text.split(/[.\s/-]+/).filter(Boolean);
-    const typing = !/[.\s/-]$/.test(text);              // 마지막 칸을 아직 입력 중
-    const fieldMatch = (field, value, p, last) => {
-      if (field === 'y' && p.length > 2) return p.length === 4 ? value === p.slice(2) : `20${value}`.startsWith(p);
-      if (last && typing && p.length === 1) return value === `0${p}` || value.startsWith(p);
-      return value === p.padStart(2, '0');
-    };
-    const forms = /년/.test(q) ? [['y', 'm', 'd']] : /월/.test(q) ? [['m', 'd']] : [['y', 'm', 'd'], ['m', 'd']];
-    return (date) => {
-      const [y, m, d] = date.split('.');
-      const value = { y, m, d };
-      return forms.some((form) => parts.length <= form.length
-        && parts.every((p, i) => fieldMatch(form[i], value[form[i]], p, i === parts.length - 1)));
-    };
-  }
-
-
-  // 검색: 'RSV-' → 예약 번호 / 010 으로 시작하는 7자리 이상 → 휴대폰 번호 / 날짜 형태 → 예약일(MOVE_DATE) / 그 외 → 이름
-  const isPhone = (q) => /^[\d\s-]+$/.test(q) && digits(q).startsWith('010') && digits(q).length >= 7;
+  // 검색: RSV- → 예약 번호 / 그 외 → 이름 · 휴대폰 번호 · 예약일(MOVE_DATE) · 예약 번호 끝자리 (규칙은 search.js)
   function matches(r) {
     const q = query.trim();
     if (!q) return true;
     if (/^rsv-?/i.test(q)) return reservationNo(r).toLowerCase().includes(q.toLowerCase());
-    if (isPhone(q)) return digits(r.dataset.phone).includes(digits(q));
-    const byDate = dateMatcher(q);
-    return byDate ? byDate(r.dataset.movingDate) : r.dataset.name.includes(q);
+    return AdminSearch.name(r.dataset.name, q) || AdminSearch.digits(r.dataset.phone, q) || AdminSearch.date(r.dataset.movingDate, q)
+      || (/^\d{3,}$/.test(q) && reservationNo(r).endsWith(q));
   }
 
   function render() {

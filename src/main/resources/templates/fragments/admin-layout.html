@@ -71,7 +71,7 @@
         </div>
       </header>
 
-      <div class="min-h-0 flex-1" th:classappend="${fixed} ? 'overflow-hidden pb-[var(--nav)]' : 'overflow-y-auto pb-[var(--safe-bottom)]'">
+      <div data-page-body class="min-h-0 flex-1" th:classappend="${fixed} ? 'overflow-hidden pb-[var(--nav)]' : 'overflow-y-auto pb-[var(--safe-bottom)]'">
         <th:block th:replace="${content}"/>
       </div>
 
@@ -94,8 +94,11 @@
 </main>
 <script th:src="@{/js/nav.js}"></script>
 <script th:src="@{/js/admin/admin.js}"></script>
+<script th:src="@{/js/admin/search.js}"></script>
 <script th:src="@{/js/keyboard.js}"></script>
 <script th:src="@{/js/push.js}" data-role="admin"></script>
 <th:block th:replace="${scripts}"/>
+<!--/* 탭 · 페이지 나누기까지 끝난 뒤 본문을 보여 준다 (전체 목록이 잠깐 보였다 바뀌지 않게, admin.css) */-->
+<script>document.documentElement.classList.add('is-ready');</script>
 </body>
 </html>

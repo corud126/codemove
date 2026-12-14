@@ -254,44 +254,11 @@
 
     const rows = () => $$('[data-row]', rowsBox);
 
-    // 검색: 숫자만 입력하면 날짜(YY.MM.DD) 앞자리 일치, 그 외에는 이름에 포함
-    // 날짜 검색어 → 목록 날짜(YY.MM.DD)와 비교할 함수. 날짜 형태가 아니면 null
-    // 입력 중에도 결과가 따라오도록 마지막 숫자는 앞부분만 맞으면 통과시킨다.
-    // 숫자만: 2 → 26 → 2603 → 260325 / 2 → 20 → 2026 → 20260325 / 03 → 0325(월일)
-    // 구분자: 26.03.25 · 2026-03-25 · 2026.03 · 3.25 · 3월 25일 · 2025년 11월
-    function dateMatcher(q) {
-      const text = q.replace(/년|월/g, '.').replace(/일/g, '').trim();
-      if (!/^[\d.\s/-]+$/.test(text)) return null;
-
-      if (!/[.\s/-]/.test(text)) {
-        return (date) => {
-          const d = date.replace(/\D/g, '');               // YYMMDD
-          return d.startsWith(text) || `20${d}`.startsWith(text) || d.slice(2).startsWith(text)
-            || d.slice(2, 4) === `0${text}`;               // 3 → 3월 (3.25 · 3월 입력 시작)
-        };
-      }
-
-      const parts = text.split(/[.\s/-]+/).filter(Boolean);
-      const typing = !/[.\s/-]$/.test(text);              // 마지막 칸을 아직 입력 중
-      const fieldMatch = (field, value, p, last) => {
-        if (field === 'y' && p.length > 2) return p.length === 4 ? value === p.slice(2) : `20${value}`.startsWith(p);
-        if (last && typing && p.length === 1) return value === `0${p}` || value.startsWith(p);
-        return value === p.padStart(2, '0');
-      };
-      const forms = /년/.test(q) ? [['y', 'm', 'd']] : /월/.test(q) ? [['m', 'd']] : [['y', 'm', 'd'], ['m', 'd']];
-      return (date) => {
-        const [y, m, d] = date.split('.');
-        const value = { y, m, d };
-        return forms.some((form) => parts.length <= form.length
-          && parts.every((p, i) => fieldMatch(form[i], value[form[i]], p, i === parts.length - 1)));
-      };
-    }
-
+    // 검색: 이름 · 날짜 (규칙은 search.js)
     function matchesQuery(r) {
       const q = query.trim();
       if (!q) return true;
-      const byDate = dateMatcher(q);
-      return byDate ? byDate(r.dataset.date) : r.dataset.name.includes(q);
+      return AdminSearch.name(r.dataset.name, q) || AdminSearch.date(r.dataset.date, q);
     }
 
     function render() {
@@ -751,10 +718,9 @@
     const search = $('[data-member-search]');
     const filterMembers = () => {
       const q = search.value.trim();
-      const digits = q.replace(/\D/g, '');
       let shown = 0;
       $$('[data-member-list] [data-member]').forEach((b) => {
-        const hit = !q || (b.dataset.name || '').includes(q) || (digits.length >= 2 && (b.dataset.phone || '').replace(/\D/g, '').includes(digits));
+        const hit = !q || AdminSearch.name(b.dataset.name, q) || AdminSearch.digits(b.dataset.phone, q);
         b.hidden = !hit || shown >= 5;
         if (!b.hidden) shown++;
       });
