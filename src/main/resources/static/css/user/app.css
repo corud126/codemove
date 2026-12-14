@@ -1590,7 +1590,7 @@ img { display: block; }
 /* 쉬운 모드 견적은 한 화면에서 하나의 행동에 집중합니다. */
 .easy-quote { background: var(--bg-subtle); }
 .flow-screen .flow-head { position: sticky; z-index: 18; top: 0; background: rgb(255 255 255 / .96); backdrop-filter: blur(12px); }
-.easy-quote .flow-head { gap: var(--space-12); background: rgb(251 252 250 / .96); }
+.easy-quote .flow-head { gap: var(--space-12); background: rgb(247 248 246 / .96); }
 .easy-quote .progress { height: 7px; background: var(--bg-brand-subtle); }
 .easy-quote .flow-head > span { min-width: 34px; color: var(--text-brand); font-family: "Pretendard:Bold"; font-size: var(--font-15); }
 .easy-quote .flow-body { max-width: 520px; }
