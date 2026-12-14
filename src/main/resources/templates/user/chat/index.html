@@ -106,7 +106,7 @@
           <div class="chat-message-wrap user">
             <div class="chat-message-content">
               <div class="message user">파일을 첨부했어요.</div>
-              <div class="chat-file-message"><img alt="" th:src="@{/images/user/paperclip.svg}"><span>거실_가구사진.jpg</span></div>
+              <div class="chat-file-message"><img alt="" th:src="@{/images/user/clip.svg}"><span>거실_가구사진.jpg</span></div>
               <small class="chat-message-time">10:00</small>
             </div>
           </div>
@@ -130,7 +130,7 @@
     <!--/* 입력창 (G05 메시지 입력, G06 파일 첨부) */-->
     <div class="chat-input">
       <div class="chat-attachment-chip" id="chatAttachment" th:hidden="${live != null or state != 'attach'}">
-        <img alt="" th:src="@{/images/user/paperclip.svg}">
+        <img alt="" th:src="@{/images/user/clip.svg}">
         <span id="chatAttachmentName">거실_가구사진.jpg</span>
         <div class="action" role="button" tabindex="0" aria-label="첨부 파일 제거" id="chatAttachmentRemove">
           <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -138,7 +138,7 @@
       </div>
       <div class="chat-input-row">
         <label class="action chat-attach" aria-label="파일 첨부">
-          <img alt="" th:src="@{/images/user/paperclip.svg}">
+          <img alt="" th:src="@{/images/user/clip.svg}">
           <input type="file" id="chatFile" hidden accept="image/*,.pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip">
         </label>
         <div aria-label="상담 내용 입력" class="chat-editor" contenteditable="true" id="chatEditor"

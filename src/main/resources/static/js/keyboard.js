@@ -33,6 +33,8 @@
     const open = innerWidth < 480 && typing() && (covered > KEYBOARD || full.h - h > KEYBOARD);
     const opening = open && !root.classList.contains('kb-open');
     const bottomed = opening ? [...atEnd.keys()].filter((el) => atEnd.get(el)) : [];
+    // 대화가 짧아 스크롤이 없던 채팅방도 마지막 말이 입력창 위에 보이게 한다
+    if (opening) frame.querySelectorAll('.chat-screen, [data-messages-area]').forEach((el) => { if (!atEnd.has(el)) bottomed.push(el); });
     root.classList.toggle('kb-open', open);
     if (open && covered > KEYBOARD) {
       const zoom = parseFloat(getComputedStyle(root).getPropertyValue('--frame-zoom')) || 1;

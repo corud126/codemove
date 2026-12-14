@@ -1756,6 +1756,8 @@ body { display: grid; place-items: center; }
 /* 키보드가 열린 동안 (js/keyboard.js): 하단 탭 · 홈 버튼 자리 여백 없이 키보드 바로 위까지 쓴다 */
 html.kb-open { --safe-bottom: 0px; }
 html.kb-open .bottom-nav { display: none; }
+/* 설치한 앱(휴대폰): 홈 막대 자리와 흰색으로 이어져 넓어 보이므로 하단 탭 아래 여백을 줄인다. 브라우저는 그대로 */
+@media (max-width: 479.98px) and (display-mode: standalone) { .bottom-nav { height: calc(70px + max(4px, var(--safe-bottom))); } }
 @media (min-width: 480px) {
   :root { --head-top: 59px; }   /* 폰 모양 프레임의 상태바 자리 */
   html, body { background: var(--bg-muted); }

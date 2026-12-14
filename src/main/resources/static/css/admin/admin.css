@@ -39,6 +39,8 @@ button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid
 @media (max-width: 479.98px) {
   #adminFrame { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
 }
+/* 설치한 앱(휴대폰)만 하단 탭 아래 여백을 줄인다 (사용자 앱 app.css 와 같은 이유) */
+@media (max-width: 479.98px) and (display-mode: standalone) { #adminFrame { --nav-h: 76px !important; } }
 /* 키보드가 열린 동안 (js/keyboard.js): 하단 탭 · 홈 버튼 자리 여백 없이 키보드 바로 위까지 쓴다 */
 html.kb-open #adminFrame { --nav-h: 0px !important; --safe-bottom: 0px; }
 html.kb-open #adminFrame .admin-nav { display: none; }
