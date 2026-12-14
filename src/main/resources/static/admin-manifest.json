@@ -6,6 +6,7 @@
   "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#346538",
   "theme_color": "#ffffff",
   "icons": [

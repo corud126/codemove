@@ -98,8 +98,9 @@
         const [mx, my] = local((a.x + b.x) / 2, (a.y + b.y) / 2);
         setZoom(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist, mx, my);
       } else if (drag) {
-        body.scrollLeft = drag.left - (e.clientX - drag.x);
-        body.scrollTop = drag.top - (e.clientY - drag.y);
+        const frame = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--frame-zoom')) || 1;
+        body.scrollLeft = drag.left - (e.clientX - drag.x) / frame;
+        body.scrollTop = drag.top - (e.clientY - drag.y) / frame;
       }
     });
     const end = (e) => {
@@ -257,13 +258,14 @@
     let left = Number(el.dataset.countdown);
     if (!Number.isFinite(left)) return;
     const suffix = el.dataset.suffix || '';
+    const end = Date.now() + left * 1000;   // 앱을 전환한 동안 타이머가 멈춰도 실제 시간 기준
     const draw = () => {
+      left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       const text = left >= 86400
         ? `${Math.floor(left / 86400)}일 ${Math.floor((left % 86400) / 3600)}시간`
         : `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
       const target = el.querySelector('[data-countdown-text]') || el;
       target.textContent = `${text}${suffix}`;
-      left = Math.max(0, left - 1);
     };
     draw();
     setInterval(draw, 1000);

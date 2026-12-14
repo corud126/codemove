@@ -1,7 +1,7 @@
 /* 채팅 (G-G01~G07) — app.css 의 chat-* 를 캡처 기준으로 보정 */
 .chat-screen { background: var(--bg-subtle); }
 .chat-header-title strong { font-size: var(--font-17); color: var(--text-primary); }
-.chat-content { padding: var(--space-28) var(--space-16) 120px; }
+.chat-content { padding: var(--space-28) var(--space-16) max(120px, calc(var(--safe-bottom) + 96px)); }
 .chat-bot-row { margin: 0 0 var(--space-10); gap: var(--space-10); }
 .chat-avatar { width: 32px; height: 32px; border-radius: var(--radius-8); box-shadow: none; }
 .chat-bot-name { font-size: var(--font-13); color: var(--text-tertiary); }

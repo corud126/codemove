@@ -215,7 +215,7 @@ img { display: block; }
 .review-meta b { color: var(--text-accent); letter-spacing: 1px; }
 .review-copy { margin-top: var(--space-10); line-height: 1.55; }
 
-.bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(86px + var(--safe-bottom)); padding: var(--space-18) max(var(--space-12), calc(var(--safe-right) + var(--space-8))) var(--safe-bottom) max(var(--space-12), calc(var(--safe-left) + var(--space-8))); box-sizing: border-box; background: var(--bg-default); border-radius: var(--radius-28) var(--radius-28) 0 0; box-shadow:  var(--shadow-up); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+.bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(70px + max(16px, var(--safe-bottom))); padding: var(--space-18) max(var(--space-12), calc(var(--safe-right) + var(--space-8))) 0 max(var(--space-12), calc(var(--safe-left) + var(--space-8))); box-sizing: border-box; background: var(--bg-default); border-radius: var(--radius-28) var(--radius-28) 0 0; box-shadow:  var(--shadow-up); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
 .nav-item { height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--space-4); font-size: var(--font-12); line-height: 1.2; letter-spacing: .2px; color: var(--text-primary); white-space: nowrap; }
 .nav-icon { width: 27px; height: 27px; }
 .nav-icon img, .nav-icon-center img { width: 100%; height: 100%; }
@@ -685,7 +685,7 @@ img { display: block; }
 .chat-header-title { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .chat-header-title strong { font-family: "Pretendard:Bold"; font-size: var(--font-16); }
 .chat-header-title span { color: var(--text-tertiary); font-size: var(--font-10); }
-.chat-content { padding: var(--space-20) var(--space-16) max(112px, calc(var(--safe-bottom) + 78px)); }
+.chat-content { padding: var(--space-20) var(--space-16) max(112px, calc(var(--safe-bottom) + 96px)); }
 .chat-start-label, .chat-restart-label { width: fit-content; margin: 0 auto var(--space-28); padding: var(--space-4) var(--space-8); border-radius: var(--radius-full); background: var(--bg-brand-subtle); color: var(--text-secondary); font-size: var(--font-10); }
 .chat-bot-row { display: flex; align-items: center; gap: var(--space-8); margin: 0 var(--space-4) var(--space-8); }
 .chat-avatar { width: 36px; height: 36px; box-sizing: border-box; border-radius: var(--radius-12); background: var(--bg-brand-subtle); overflow: hidden; box-shadow:  var(--shadow-sm); }
@@ -1721,13 +1721,14 @@ html[data-mode="easy"] [data-standard-only] { display: none !important; }
 
 /* ── 반응형 프레임 (모바일 기준) ──
    모든 기기에서 화면을 설계 폭 430px 로 그리고, user-layout.html head 스크립트가 배율(--frame-zoom)과 높이(--app-h)를 정한다.
-   - 휴대폰(폭 480px 미만): 기기 폭에 꽉 차게 확대·축소, 높이 = 기기 높이 ÷ 배율 → 어떤 기기든 지금 화면과 같은 비율
+   - 휴대폰(폭 480px 미만): 기기 폭에 꽉 차게 확대·축소, 높이 = 화면 위 · 아래 끝까지 → 어떤 기기든 지금 화면과 같은 비율
    - PC·태블릿: 430 × 932 폰 프레임, 창이 작으면 비율을 유지한 채 축소
    .app-shell 은 이름 있는 컨테이너(app)라 cqw = 4.3px, cqh = 프레임 높이의 1%. 높이에 따른 보정은 @container app (max-height: …) 로 쓴다.
    .app-shell 은 transform 으로 position: fixed 의 기준만 되고 스크롤하지 않는다. 스크롤은 안쪽 .screen 이 맡으므로
    하단 탭·바텀시트·하단 버튼이 스크롤과 상관없이 프레임 안에 고정된다. */
 :root { --app-h: 932px; }
 html, body { height: 100%; overflow: hidden; }
+html:has(.quote-screen) { overscroll-behavior-y: none; }   /* 견적 작성 중 아래로 당겨 새로고침되어 입력이 사라지는 것을 막는다 */
 body { display: grid; place-items: center; }
 .app-shell {
   container: app / size;
@@ -1742,6 +1743,13 @@ body { display: grid; place-items: center; }
 .quote-success, .easy-quote-success { min-height: var(--app-h); }
 .terms-content { max-height: calc(var(--app-h) - 245px); }
 .reservation-detail-page { min-height: calc(var(--app-h) - 56px - var(--head-top)); }
+/* 휴대폰: 스크립트가 잰 높이(innerHeight)는 설치한 앱에서 화면 이동 직후 틀릴 때가 있어 하단 탭이 화면 밖으로 밀린다.
+   프레임을 화면 위 · 아래 끝에 직접 붙이고, 안쪽 높이는 프레임 높이(100cqh)를 따른다 */
+@media (max-width: 479.98px) {
+  .app-shell { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
+  .app-shell > * { --app-h: 100cqh; }
+  .app-shell > .screen { height: 100%; }
+}
 @media (min-width: 480px) {
   :root { --head-top: 59px; }   /* 폰 모양 프레임의 상태바 자리 */
   html, body { background: var(--bg-muted); }

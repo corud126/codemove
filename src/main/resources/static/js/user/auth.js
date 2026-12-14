@@ -68,8 +68,9 @@
         : `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     };
     render();
+    const end = Date.now() + left * 1000;   // 앱을 전환한 동안 타이머가 멈춰도 실제 시간 기준
     el._timer = setInterval(() => {
-      left = Math.max(0, left - 1);
+      left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       render();
       if (left === 0) clearInterval(el._timer);
     }, 1000);

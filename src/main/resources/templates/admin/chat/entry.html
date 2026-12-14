@@ -251,11 +251,12 @@
       }
       function moveDrag(y) {
         const { row } = drag;
+        const dy = (y - drag.y) / (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--frame-zoom')) || 1);
         const prev = row.previousElementSibling, next = row.nextElementSibling;
-        const pos = drag.top + (y - drag.y) + row.offsetHeight / 2;   // 끌고 있는 버튼의 가운데
+        const pos = drag.top + dy + row.offsetHeight / 2;   // 끌고 있는 버튼의 가운데
         if (prev && pos < prev.offsetTop + prev.offsetHeight / 2) rows.insertBefore(row, prev);
         else if (next && pos > next.offsetTop + next.offsetHeight / 2) rows.insertBefore(next, row);
-        row.style.transform = `translateY(${drag.top + (y - drag.y) - row.offsetTop}px)`;
+        row.style.transform = `translateY(${drag.top + dy - row.offsetTop}px)`;
       }
       function endDrag() {
         const { row } = drag;

@@ -8,6 +8,14 @@ spring:
     driver-class-name: oracle.jdbc.OracleDriver
   thymeleaf:
     cache: false
+  web:
+    resources:
+      # CSS · JS 주소에 내용 해시를 붙여, 배포하면 휴대폰에 남은 예전 파일 대신 새 파일을 바로 받게 한다
+      chain:
+        strategy:
+          content:
+            enabled: true
+            paths: /css/**,/js/**
   servlet:
     multipart:
       # 영상 견적 업로드 (영상 한도 video-analysis.max-video-mb 보다 크게)

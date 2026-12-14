@@ -19,7 +19,7 @@ button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid
 
 /* ── 반응형 프레임 (사용자 앱과 같은 방식) ──
    모든 기기에서 설계 크기 430px 폭으로 그리고, layout head 스크립트가 배율(--frame-zoom)과 높이(--app-h)를 정한다.
-   - 휴대폰: 기기 폭에 꽉 차게 확대·축소, 높이 = 기기 높이 ÷ 배율 / PC: 430 × 874 프레임, 창이 작으면 축소
+   - 휴대폰: 기기 폭에 꽉 차게 확대·축소, 높이 = 화면 위 · 아래 끝까지 / PC: 430 × 874 프레임, 창이 작으면 축소
    - 안전 영역(상태바·노치·다이나믹 아일랜드·홈 인디케이터)은 --safe-top / --safe-bottom 만큼 헤더·하단 탭을 늘린다
    프레임 안에서는 vh/dvh 대신 var(--frame-h), 헤더·하단 탭 사이를 덮는 레이어는 top-[var(--hdr)] bottom-[var(--nav)] 를 쓴다. */
 #adminFrame {
@@ -33,6 +33,12 @@ button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid
   flex-shrink: 0;
   zoom: var(--frame-zoom, 1);
 }
+/* 휴대폰: 화면 위 · 아래 끝에 직접 붙인다 (사용자 앱 app.css 와 같은 이유) */
+@media (max-width: 479.98px) {
+  #adminFrame { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
+}
+/* 견적 등록 · 수정: 하단 버튼이 이미 --nav 만큼 띄워져 있어 스크롤 영역의 안전 영역 여백을 또 더하지 않는다 */
+#adminFrame .overflow-y-auto:is(:has(> #regFlow), :has(> #estimateEdit)) { padding-bottom: 0; }
 /* 하단 탭을 숨기는 화면(채팅방): 본문에 data-hide-nav — --nav-h 는 #adminFrame 인라인 값이라 !important */
 #adminFrame:has([data-hide-nav]) { --nav-h: 0px !important; }
 #adminFrame:has([data-hide-nav]) .admin-nav { display: none; }

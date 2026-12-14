@@ -75,6 +75,7 @@
       if (zoom <= 100) pan = { x: 0, y: 0 };
       page.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`;
       zoomLabel.textContent = `${zoom}%`;
+      viewport.style.touchAction = zoom > 100 ? 'none' : '';   // 확대했을 때는 위아래로도 끌어서 본다
     };
     const setZoom = (z) => { zoom = Math.min(180, Math.max(60, Math.round(z))); apply(); };
 
@@ -103,7 +104,8 @@
         const [a, b] = [...pointers.values()];
         setZoom(pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist);
       } else if (drag && zoom > 100) {
-        pan = { x: drag.px + e.clientX - drag.x, y: drag.py + e.clientY - drag.y };
+        const frame = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--frame-zoom')) || 1;
+        pan = { x: drag.px + (e.clientX - drag.x) / frame, y: drag.py + (e.clientY - drag.y) / frame };
         apply();
       }
     });
