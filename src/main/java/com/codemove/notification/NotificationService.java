@@ -31,7 +31,7 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 알림 (TBL_NOTIFICATION). 다른 기능은 아래 두 메서드만 부르면 된다.
  * <ul>
- * <li>{@link #notifyMember} — 회원에게 (사용자 알림 화면 · 헤더 종 · 알림톡/문자)</li>
+ * <li>{@link #notifyMember} — 회원에게 (사용자 알림 화면 · 헤더 종 · 웹 푸시 · 알림톡/문자)</li>
  * <li>{@link #notifyAdmins} — 관리자 전체에게 (관리자 알림 패널 · 알림 받기를 켠 관리자 휴대폰 푸시)</li>
  * </ul>
  * 규칙 (ERD Q8 · Q9 · Q22, admin-screen-mapping SCR-A-013~015 · A-019)
@@ -39,7 +39,7 @@ import lombok.extern.slf4j.Slf4j;
  * <li>세부 종류(NTF_DETAIL)만 넘기면 분류(NTF_TYPE) · 중요 표시는 {@link NotificationDetail} 에서 정한다</li>
  * <li>호출한 쪽의 트랜잭션에 함께 들어간다 (업무가 롤백되면 알림 행도 함께 없어짐). 휴대폰 발송은 커밋된 뒤에 한다</li>
  * <li>알림 저장이 DB 오류로 실패해도 호출한 업무는 계속된다 (로그만 남김)</li>
- * <li>앱 안 알림은 항상 바로 저장. 고객 알림톡·문자만 알림 설정(자동 발송 · 야간 보류 · 문자 대체)을 따른다.
+ * <li>앱 안 알림은 항상 바로 저장. 고객 푸시·알림톡·문자만 알림 설정(자동 발송 · 야간 보류 · 문자 대체)을 따른다.
  * 야간 보류 중이면 SENT_AT NULL 로 두고 보류가 끝나면 {@link #flushHeld()} 가 보낸다</li>
  * <li>관리자 알림은 관리자 공용(목록·읽음 모두 공용). 알림 받기(PUSH_ENABLED)를 끈 관리자는 푸시만 받지 않는다</li>
  * </ul>
@@ -66,6 +66,7 @@ public class NotificationService {
 	private final CodeService codeService;
 	private final MessageSender messageSender;
 	private final SmsSender smsSender;
+	private final WebPushService webPush;
 	private final TransactionTemplate newTx;
 
 	private final int recentDays;
@@ -75,7 +76,7 @@ public class NotificationService {
 	private final int reminderDays;
 
 	public NotificationService(NotificationMapper mapper, NotificationSettingService settingService, CodeService codeService,
-			MessageSender messageSender, SmsSender smsSender, PlatformTransactionManager txManager,
+			MessageSender messageSender, SmsSender smsSender, WebPushService webPush, PlatformTransactionManager txManager,
 			@Value("${codemove.notification.recent-days:30}") int recentDays,
 			@Value("${codemove.notification.page-size:20}") int pageSize,
 			@Value("${codemove.notification.user-list-size:100}") int userListSize,
@@ -86,6 +87,7 @@ public class NotificationService {
 		this.codeService = codeService;
 		this.messageSender = messageSender;
 		this.smsSender = smsSender;
+		this.webPush = webPush;
 		this.newTx = new TransactionTemplate(txManager);
 		this.newTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 		this.recentDays = recentDays;
@@ -98,7 +100,7 @@ public class NotificationService {
 	// ==================== 알림 보내기 (다른 기능에서 호출) ====================
 
 	/**
-	 * 회원에게 알림. 사용자 알림 화면(내 이사 탭)과 헤더 종에 바로 보이고, 알림 설정에 따라 알림톡(실패 시 문자)으로도 보낸다.
+	 * 회원에게 알림. 사용자 알림 화면(내 이사 탭)과 헤더 종에 바로 보이고, 알림 설정에 따라 알림을 켠 기기(웹 푸시)와 알림톡(실패 시 문자)으로도 보낸다.
 	 *
 	 * @param memberId   받는 회원
 	 * @param detailCode NTF_DETAIL — 회원용 세부 종류 ({@link NotificationDetail#forMember()}: 01~10, 15). 예: {@code NotificationDetail.QUOTE_ARRIVED.code()}
@@ -119,9 +121,14 @@ public class NotificationService {
 			String phone = mapper.selectMemberPhone(memberId);
 			boolean phoneSend = setting.isActiveOn() && phone != null;
 			n.setNtfChannel(phoneSend ? CH_ALIMTALK : CH_APP);
-			boolean held = phoneSend && settingService.isQuietNow(setting, LocalTime.now());
+			// 번호가 없는 회원도 알림을 켠 기기가 있으면 푸시는 보낸다 (야간 보류는 똑같이 적용)
+			boolean pushSend = setting.isActiveOn() && webPush.hasMemberDevice(memberId);
+			boolean held = (phoneSend || pushSend) && settingService.isQuietNow(setting, LocalTime.now());
 			n.setSentAt(held ? null : LocalDateTime.now());
 			mapper.insert(n);
+			if (pushSend && !held) {
+				afterCommit(() -> webPush.sendToMember(memberId, n.getNtfTitle(), n.getNtfContent(), n.getLinkUrl()));
+			}
 			if (phoneSend && !held) {
 				boolean fallback = setting.isSmsFallbackOn();
 				afterCommit(() -> sendAlimtalk(n, phone, fallback));
@@ -134,7 +141,7 @@ public class NotificationService {
 	}
 
 	/**
-	 * 관리자 전체에게 알림. 관리자 알림 패널(공용)에 쌓이고, 알림 받기를 켠 관리자 휴대폰으로 푸시한다.
+	 * 관리자 전체에게 알림. 관리자 알림 패널(공용)에 쌓이고, 알림 받기를 켠 관리자의 기기로 웹 푸시한다.
 	 *
 	 * @param relatedMemberId 관련 회원 (예: 상담을 요청한 고객). 시스템 알림이면 null
 	 * @param detailCode      NTF_DETAIL — 예: 01 견적 접수 · 04 예약 확정 · 05 예약 취소 · 08 오늘의 일정 · 13 채팅 대기 · 14 신규 가입
@@ -151,8 +158,7 @@ public class NotificationService {
 		n.setSentAt(LocalDateTime.now());
 		try {
 			mapper.insert(n);
-			List<String> phones = mapper.selectPushPhones();
-			afterCommit(() -> phones.forEach(p -> messageSender.sendPush(p, n.getNtfTitle(), n.getNtfContent())));
+			afterCommit(() -> webPush.sendToAdmins(n.getNtfTitle(), n.getNtfContent(), n.getLinkUrl()));
 			return n.getNotificationId();
 		} catch (RuntimeException e) {
 			log.warn("관리자 알림 저장 실패 detail={}", detailCode, e);
@@ -230,6 +236,9 @@ public class NotificationService {
 				continue;
 			}
 			count++;
+			if (setting.isActiveOn()) {
+				afterCommit(() -> webPush.sendToMember(n.getMemberId(), n.getNtfTitle(), n.getNtfContent(), n.getLinkUrl()));
+			}
 			if (phoneSend) {
 				boolean fallback = setting.isSmsFallbackOn();
 				afterCommit(() -> sendAlimtalk(n, phone, fallback));

@@ -24,6 +24,12 @@ codemove:
   kakao:
     rest-api-key: <KAKAO_REST_API_KEY>
 
+  # 웹 푸시 서버 키 (VAPID P-256, base64url). 비어 있으면 휴대폰 알림 기능이 꺼짐
+  notification:
+    push:
+      public-key: <VAPID_PUBLIC_KEY>
+      private-key: <VAPID_PRIVATE_KEY>
+
   # 공공데이터포털 특일 정보 (한국천문연구원 SpcdeInfoService) 키
   holiday:
     service-key: <HOLIDAY_SERVICE_KEY>

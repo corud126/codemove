@@ -92,10 +92,6 @@
 		   AND IS_READ = 'N'
 	</update>
 
-	<select id="selectPushPhones" resultType="string">
-		SELECT PHONE FROM TBL_ADMIN WHERE IS_ACTIVE = 'Y' AND PUSH_ENABLED = 'Y' ORDER BY ADMIN_ID
-	</select>
-
 	<select id="selectPushEnabled" resultType="string">
 		SELECT PUSH_ENABLED FROM TBL_ADMIN WHERE ADMIN_ID = #{adminId}
 	</select>

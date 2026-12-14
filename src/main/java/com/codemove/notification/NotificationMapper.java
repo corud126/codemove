@@ -44,9 +44,6 @@ public interface NotificationMapper {
 
 	int markAllAdminRead();
 
-	/** 알림 받기(PUSH_ENABLED = 'Y')인 활성 관리자 휴대폰 */
-	List<String> selectPushPhones();
-
 	String selectPushEnabled(Long adminId);
 
 	int updatePushEnabled(@Param("adminId") Long adminId, @Param("pushEnabled") String pushEnabled);
