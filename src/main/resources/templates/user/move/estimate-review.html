@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ko"
+      th:with="q=${myQuote ?: T(com.codemove.quote.MyQuoteView).SAMPLE},
+               tab=${param.tab != null ? param.tab[0] : 'quote'}">
+<!--/* SCR 견적 상세 — 검토 중(01): 견적 도착(estimate-detail)과 같은 레이아웃. 금액 · 견적서는 승인 후에만 보여준다
+  금액 자리 = 검토 중 문구 · 확정 버튼 없음 · 견적 정보 탭 대신 요청 정보 탭. 이사 정보 · AI 분석은 estimate-detail 의 조각을 같이 쓴다
+  model: myQuote (MyQuoteView). 없으면(미리보기) 예시 값
+*/-->
+<head th:replace="~{fragments/user-layout :: head(title='견적 상세', links=~{::link})}">
+  <link rel="stylesheet" th:href="@{/css/user/move.css}">
+</head>
+<body>
+<div class="app-shell">
+  <div class="screen form-page ed-page">
+    <div class="form-head">
+      <a class="action ed-back" data-back="true" th:href="@{/more/estimates}" aria-label="뒤로 가기">
+        <svg aria-hidden="true" fill="none" height="24" viewBox="0 0 24 24" width="24"><path d="m15 5-7 7 7 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>
+      </a>
+      <div class="form-title">견적 상세</div>
+    </div>
+
+    <div class="form-content">
+      <div class="ed-hero">
+        <span class="mv-badge sage">검토 중</span>
+        <b class="ed-hero-price er-title">견적 요청을 검토하고 있어요</b>
+        <span class="ed-hero-no" th:text="'견적 번호 ' + ${q.quoteNo}">견적 번호 QT-20260310-0042</span>
+      </div>
+
+      <div data-tabs>
+        <div class="ed-tabs" role="tablist">
+          <div class="action" role="tab" tabindex="0" data-tab="quote" th:classappend="${tab != 'ai'} ? 'active'">요청 정보</div>
+          <div class="action" role="tab" tabindex="0" data-tab="ai" th:classappend="${tab == 'ai'} ? 'active'">AI 분석</div>
+        </div>
+
+        <div class="ed-panel" data-panel="quote" th:hidden="${tab == 'ai'}">
+          <div th:replace="~{user/move/estimate-detail :: moveInfo}"></div>
+        </div>
+
+        <div th:replace="~{user/move/estimate-detail :: aiPanel}"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<th:block th:replace="~{fragments/user-layout :: scripts}"></th:block>
+</body>
+</html>

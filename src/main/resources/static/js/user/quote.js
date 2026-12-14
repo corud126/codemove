@@ -31,7 +31,7 @@
       const body = await res.json().catch(() => ({}));
       return Object.assign({ ok: res.ok }, body);
     } catch (_) {
-      return { ok: false, message: '잠시 후 다시 시도해 주세요.' };
+      return { ok: false, offline: true, message: '잠시 후 다시 시도해 주세요.' };
     }
   }
   const postJson = (url, data) => request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -247,7 +247,22 @@
       } catch (_) { /* URL 갱신 불가 환경 무시 */ }
     }
     speak();
+    guardBack();
   }
+
+  /*
+   * 휴대폰의 뒤로 가기(버튼 · 밀기): 작성 화면을 벗어나지 않고 열린 시트를 닫거나 앞 단계로 간다.
+   * 2단계부터 브라우저 기록을 한 칸 만들어 두고, 뒤로 가기가 그 칸을 쓰면 앞 단계로 옮긴 뒤 다시 만든다
+   */
+  function guardBack() {
+    if (!PREVIEW && state.step > 1 && !(history.state && history.state.q)) history.pushState({ q: 1 }, '');
+  }
+  addEventListener('popstate', () => {
+    if (PREVIEW || (history.state && history.state.q)) return;
+    const layers = [...document.querySelectorAll('[data-layer]:not([hidden])')];
+    if (layers.length) { CodeMove.close(layers[layers.length - 1]); guardBack(); return; }
+    if (state.step > 1) go(state.step - 1); else history.back();
+  });
 
   /*
    * AI 분석 (POST /quote/analyze → 분석 중이면 GET /quote/analyze/status 를 몇 초마다).
@@ -301,7 +316,10 @@
   }
   async function pollAnalysis() {
     if (state.step !== 2 || state.analysis === 'done') return;
-    handleAnalysis(await request('/quote/analyze/status'));
+    const result = await request('/quote/analyze/status');
+    // 잠깐 끊긴 것(통신 · 앱 전환)은 실패가 아니다: 서버는 계속 분석 중이라 다시 확인한다
+    if (result.offline) { analysisTimer = setTimeout(pollAnalysis, POLL_MS); return; }
+    handleAnalysis(result);
   }
   function handleAnalysis(result) {
     if (state.step !== 2) return;
@@ -372,7 +390,13 @@
       const form = new FormData();
       form.append('video', file);
       $('[data-q-next]', root).disabled = true;
+      const hint = $('.q-upload-empty small', root);
+      const hintText = hint && hint.textContent;
+      if (hint) hint.textContent = '영상을 올리는 중이에요';
+      e.target.disabled = true;
       const result = await request('/quote/video', { method: 'POST', body: form });
+      e.target.disabled = false;
+      if (hint) hint.textContent = hintText;
       if (!result.ok) {
         alert(result.message || '영상을 올리지 못했어요. 다시 시도해 주세요.');
         e.target.value = '';

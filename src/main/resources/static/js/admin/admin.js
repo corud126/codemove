@@ -56,5 +56,10 @@
     if (e.key === 'Escape') document.querySelectorAll('[data-layer]:not([hidden])').forEach(close);
   });
 
+  // 뒤로 가기로 돌아왔을 때 열려 있던 메뉴 · 시트가 화면을 덮지 않게 닫는다
+  addEventListener('pageshow', (e) => {
+    if (e.persisted) document.querySelectorAll('[data-layer]:not([hidden]), #allMenu:not([hidden])').forEach(close);
+  });
+
   window.CodeMoveAdmin = { open, close };
 })();

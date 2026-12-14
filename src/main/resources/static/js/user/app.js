@@ -89,7 +89,7 @@
       drag.sheet.classList.add('is-sheet-dragging');
     }
     if (e.cancelable) e.preventDefault();
-    drag.dy = Math.max(0, y - drag.y);
+    drag.dy = Math.max(0, (y - drag.y) / (parseFloat(token('--frame-zoom', '1')) || 1));   // 화면 배율만큼 나눠 손가락과 같이 움직인다
     drag.v = drag.dy / Math.max(1, performance.now() - drag.t);
     drag.sheet.style.translate = `0 ${drag.dy}px`;
     if (drag.scrim) drag.scrim.style.opacity = String(Math.max(0, 1 - drag.dy / drag.sheet.offsetHeight));
@@ -109,7 +109,15 @@
     setTimeout(() => { sheet.style.transition = sheet.style.translate = ''; if (scrim) scrim.style.transition = ''; }, d);
   }
   let lastV = 0; const drag_v = () => lastV;
-  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (e.touches.length === 1) dragStart(t.clientX, t.clientY, e.target); }, { passive: true });
+  // 두 손가락(확대)이면 끌던 시트를 제자리로 돌려놓는다
+  function dragCancel() {
+    if (!drag) return;
+    drag.sheet.classList.remove('is-sheet-dragging');
+    drag.sheet.style.translate = '';
+    if (drag.scrim) drag.scrim.style.opacity = '';
+    drag = null;
+  }
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; if (e.touches.length === 1) dragStart(t.clientX, t.clientY, e.target); else dragCancel(); }, { passive: true });
   document.addEventListener('touchmove', (e) => { const t = e.touches[0]; dragMove(t.clientX, t.clientY, e); if (drag) lastV = drag.v || 0; }, { passive: false });
   document.addEventListener('touchend', dragEnd); document.addEventListener('touchcancel', dragEnd);
   document.addEventListener('mousedown', (e) => { if (e.button === 0) dragStart(e.clientX, e.clientY, e.target); });

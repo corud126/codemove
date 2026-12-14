@@ -32,7 +32,7 @@
       <div class="flex items-start justify-between">
         <div>
           <h3 class="text-[17px] font-bold text-[#1a1a1a]">주간 예약 현황</h3>
-          <p class="mt-1 text-[14px] text-[#888]">이번 주 접수된 예약 <b class="font-bold text-[#346538]" th:text="${weeklyTotal} + '건'">10건</b></p>
+          <p class="mt-1 text-[14px] text-[#888]">이번 주 접수된 예약 <b class="font-bold text-[#346538]" th:text="(${weeklyTotal} ?: 10) + '건'">10건</b></p>
         </div>
         <span class="rounded-full bg-[#eef4f0] px-3 py-1 text-[13px] font-bold text-[#346538]">이번 주</span>
       </div>

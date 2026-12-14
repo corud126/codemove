@@ -51,7 +51,7 @@
              th:with="t=${#strings.arraySplit(e, '|')}"
              th:attr="data-row=${t[0]}, data-status=${t[1]}, data-name=${t[2]}, data-date=${t[3]}, data-href=@{/admin/estimates/{id}(id=${t[0]})}"
              role="link" tabindex="0"
-             class="grid cursor-pointer grid-cols-[84px_1fr_0.9fr_40px] items-center gap-2 border-b border-[#eef0ee] px-4 py-2 transition last:border-none hover:bg-[#f7f8f6]">
+             class="grid cursor-pointer grid-cols-[84px_1fr_0.9fr_40px] items-center gap-2 border-b border-[#eef0ee] min-h-[57px] px-4 py-2 transition last:border-none hover:bg-[#f7f8f6]">
           <span class="chip" data-chip
                 th:classappend="${t[1] == '견적 검토'} ? 'chip-review' : (${t[1] == '견적 승인'} ? 'chip-progress' : (${t[1] == '만료'} ? 'chip-expired' : 'chip-done'))"
                 th:text="${t[1]}">견적 검토</span>

@@ -18,7 +18,7 @@
   if (!thread || !editor) return;
 
   const AVATAR = '/images/user/mover-assistant-3d.svg';
-  const CLIP = '/images/user/paperclip.svg';
+  const CLIP = '/images/user/clip.svg';
   const USER_NAME = '김코드';
   let attachment = chip && !chip.hidden ? chipName.textContent : '';
   let timer = null;
@@ -201,7 +201,7 @@ function liveChat() {
   if (!thread || !editor) return;
 
   const AVATAR = '/images/user/mover-assistant-3d.svg';
-  const CLIP = '/images/user/paperclip.svg';
+  const CLIP = '/images/user/clip.svg';
   const POLL_MS = 3000;
   const hours = content.dataset.hours || '평일 09:00–18:00';
   const shown = new Set();

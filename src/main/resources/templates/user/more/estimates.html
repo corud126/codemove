@@ -44,7 +44,7 @@
       </div>
 
       <div class="estimate-history-list" data-filter-list>
-        <!--/* 검토 중 견적의 상세는 내 이사 견적 정보로 돌아간다 (MoveController) */-->
+        <!--/* 검토 중 견적은 요청한 내용만 보여준다 (MoveController → estimate-review) */-->
         <a class="action estimate-history-row" th:each="q : ${h.quotes}" th:classappend="${q.state}" th:attr="data-status=${q.state},aria-label=|${q.date} ${q.route} 견적 상세|"
            th:href="${live} ? @{/estimates/{id}(id=${q.id})} : (${q.state == 'confirmed'} ? @{/estimates/1(state='confirmed')} : @{/estimates/1})">
           <div class="estimate-history-main">

@@ -46,7 +46,7 @@
 
     <!--/* 예약 목록 (한 줄) — 분류 · 이름 · 휴대폰 번호 · 예약일(MOVE_DATE). 결제 상태·신청일·이사 시간은 상세에서만 */-->
     <section class="mt-4 overflow-hidden rounded-[20px] bg-white shadow-[0_2px_12px_rgba(26,26,26,.05)]">
-      <div class="grid grid-cols-[76px_1fr_1.6fr_0.9fr] items-center gap-2 border-b border-[#eef0ee] bg-[#f7f8f6] px-4 py-2.5 text-[12px] font-semibold text-[#888]">
+      <div class="grid grid-cols-[70px_1fr_minmax(112px,1.6fr)_minmax(58px,0.9fr)] items-center gap-2 border-b border-[#eef0ee] bg-[#f7f8f6] px-4 py-2.5 text-[12px] font-semibold text-[#888]">
         <span>분류</span><span>이름</span><span>휴대폰 번호</span><span>예약일</span>
       </div>
       <div id="reservationRows">
@@ -88,12 +88,12 @@
                       data-deposit=${#arrays.length(t) > 20 ? t[17] : null}, data-balance=${#arrays.length(t) > 20 ? t[18] : null},
                       data-quote-no=${#arrays.length(t) > 20 ? t[19] : null}, data-rsv-no=${#arrays.length(t) > 20 ? t[20] : null}"
              th:hidden="${rStat.count > 8}" role="button" tabindex="0"
-             class="grid cursor-pointer grid-cols-[76px_1fr_1.6fr_0.9fr] items-center gap-2 border-b border-[#eef0ee] px-4 py-3 transition last:border-none hover:bg-[#f7f8f6]">
+             class="grid cursor-pointer grid-cols-[70px_1fr_minmax(112px,1.6fr)_minmax(58px,0.9fr)] items-center gap-2 border-b border-[#eef0ee] px-4 py-3 transition last:border-none hover:bg-[#f7f8f6]">
           <!--/* 목록 칩은 예약 완료 / 예약 취소 두 가지 (이사 완료도 예약 완료로 표시, 상세에서만 구분) */-->
           <span class="chip" data-list-chip th:classappend="${t[1] == '예약 취소'} ? 'chip-cancel' : 'chip-done'"
                 th:text="${t[1] == '예약 취소'} ? '예약 취소' : '예약 완료'">예약 완료</span>
           <span class="truncate text-[15px] font-semibold text-[#292929]" th:text="${t[2]}">홍길동</span>
-          <span class="text-[14px] tabular-nums text-[#555]" th:text="${t[3]}">010-1234-5678</span>
+          <span class="whitespace-nowrap text-[14px] tabular-nums text-[#555]" th:text="${t[3]}">010-1234-5678</span>
           <span class="text-[13px] tabular-nums text-[#888]" data-date-cell th:text="${t[7]}">26.10.21</span>
         </div>
         <p id="reservationEmpty" hidden class="py-12 text-center text-[14px] text-[#888]">검색 결과가 없습니다.</p>

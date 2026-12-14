@@ -14,20 +14,26 @@
 <html xmlns:th="http://www.thymeleaf.org" th:fragment="layout(title, active, fixed, content, scripts)" lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <script>
-    // 반응형 프레임: 설계 크기 430px 폭으로 그리고 기기에 맞게 배율(--frame-zoom)·높이(--app-h)를 정한다 (첫 렌더 전에 실행)
-    //  휴대폰(폭 480px 미만): 기기 폭에 꽉 차게, 높이 = 기기 높이 ÷ 배율 / PC·태블릿: 430 × 874 프레임, 창이 작으면 축소
+    // 반응형 프레임: 설계 폭(--frame-w: 휴대폰 390 · PC 430)으로 그리고 기기에 맞게 배율(--frame-zoom)·높이(--app-h)를 정한다 (첫 렌더 전에 실행)
+    //  휴대폰(폭 480px 미만): 기기 폭에 꽉 차게, 높이는 CSS 가 화면 위 · 아래 끝에 직접 붙인다 (admin.css) / PC·태블릿: 430 × 874 프레임, 창이 작으면 축소
     (function () {
       const root = document.documentElement;
+      // 아이폰: 입력칸을 누를 때 화면이 저절로 확대되는 것을 막는다 (두 손가락 확대는 그대로 된다)
+      if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector("meta[name=viewport]").content += ", maximum-scale=1";
       function fit() {
         const phone = innerWidth < 480;
-        const zoom = phone ? innerWidth / 430 : Math.min(1, (innerHeight - 48) / 874, (innerWidth - 32) / 430);
+        const width = phone ? 390 : 430;
+        root.style.setProperty("--frame-w", width + "px");
+        const zoom = phone ? innerWidth / width : Math.min(1, (innerHeight - 48) / 874, (innerWidth - 32) / 430);
         root.style.setProperty("--frame-zoom", zoom.toFixed(4));
         root.style.setProperty("--app-h", (phone ? innerHeight / zoom : 874).toFixed(2) + "px");
       }
       fit();
       addEventListener("resize", fit);
+      addEventListener("load", fit);
+      addEventListener("pageshow", fit);   // 설치한 앱은 화면 이동 직후 크기를 잘못 알려 줄 때가 있어 다시 맞춘다
     })();
   </script>
   <link rel="manifest" th:href="@{/admin-manifest.json}">
@@ -88,6 +94,7 @@
 </main>
 <script th:src="@{/js/nav.js}"></script>
 <script th:src="@{/js/admin/admin.js}"></script>
+<script th:src="@{/js/keyboard.js}"></script>
 <script th:src="@{/js/push.js}" data-role="admin"></script>
 <th:block th:replace="${scripts}"/>
 </body>

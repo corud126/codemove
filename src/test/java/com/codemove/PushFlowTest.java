@@ -121,6 +121,6 @@ class PushFlowTest {
 	void screensLoadPushScript() throws Exception {
 		mvc.perform(get("/push/key")).andExpect(status().isOk()).andExpect(content().string(containsString("BP4z9KsN6")));
 		mvc.perform(get("/notifications").session(member(first))).andExpect(status().isOk())
-				.andExpect(content().string(containsString("id=\"pushSwitch\""))).andExpect(content().string(containsString("/js/push.js")));
+				.andExpect(content().string(containsString("id=\"pushSwitch\""))).andExpect(content().string(containsString("/js/push-")));
 	}
 }

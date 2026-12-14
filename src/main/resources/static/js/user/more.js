@@ -196,8 +196,9 @@
       clearInterval(timer);
       seconds = from;
       renderTimer();
+      const end = Date.now() + from * 1000;   // 앱을 전환한 동안 타이머가 멈춰도 실제 시간 기준
       timer = setInterval(() => {
-        seconds = Math.max(0, seconds - 1);
+        seconds = Math.max(0, Math.ceil((end - Date.now()) / 1000));
         renderTimer();
         if (seconds === 0) { clearInterval(timer); update(); }
       }, 1000);

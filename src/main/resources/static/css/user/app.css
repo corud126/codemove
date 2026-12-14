@@ -15,6 +15,7 @@
   --safe-left: calc(env(safe-area-inset-left, 0px) / var(--frame-zoom, 1));
   --safe-right: calc(env(safe-area-inset-right, 0px) / var(--frame-zoom, 1));
   --safe-bottom: calc(env(safe-area-inset-bottom, 0px) / var(--frame-zoom, 1));
+  --subhead-h: 56px;             /* 안쪽 화면 상단 줄 높이 (휴대폰은 아래에서 68px) */
   --head-top: var(--safe-top);   /* 상단 바 위 여백 (PC 폰 프레임은 아래 480px 규칙에서 59px) */
   font-family: "Pretendard:Regular", sans-serif;
   color: var(--text-primary);
@@ -131,7 +132,7 @@ img { display: block; }
 .bell { width: 28px; height: 28px; }
 .notification-button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; margin-right: -6px; }
 .notification-dot { position: absolute; right: 6px; top: 6px; width: 11px; height: 11px; box-sizing: border-box; border: var(--border-width-thick) solid var(--white); border-radius: 50%; background: var(--bg-accent); }
-.mode-toggle { width: 94px; height: 32px; padding: var(--space-4); box-sizing: border-box; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-tertiary); display: grid; grid-template-columns: 1fr 1fr; align-items: center; font-family: "Pretendard:SemiBold"; font-size: var(--text-caption); }
+.mode-toggle { width: 94px; height: 34px; padding: var(--space-4); box-sizing: border-box; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-tertiary); display: grid; grid-template-columns: 1fr 1fr; align-items: center; font-family: "Pretendard:SemiBold"; font-size: var(--text-caption); }
 .mode-toggle .action { height: 26px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .mode-toggle .mode-active { border-radius: var(--radius-full); background: var(--bg-default); color: var(--text-primary); font-family: "Pretendard:Bold"; box-shadow:  var(--shadow-xs); }
 .home-content { padding-bottom: max(126px, calc(86px + var(--safe-bottom) + var(--space-32))); }
@@ -215,7 +216,7 @@ img { display: block; }
 .review-meta b { color: var(--text-accent); letter-spacing: 1px; }
 .review-copy { margin-top: var(--space-10); line-height: 1.55; }
 
-.bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(86px + var(--safe-bottom)); padding: var(--space-18) max(var(--space-12), calc(var(--safe-right) + var(--space-8))) var(--safe-bottom) max(var(--space-12), calc(var(--safe-left) + var(--space-8))); box-sizing: border-box; background: var(--bg-default); border-radius: var(--radius-28) var(--radius-28) 0 0; box-shadow:  var(--shadow-up); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
+.bottom-nav { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; height: calc(70px + max(16px, var(--safe-bottom))); padding: var(--space-18) max(var(--space-12), calc(var(--safe-right) + var(--space-8))) 0 max(var(--space-12), calc(var(--safe-left) + var(--space-8))); box-sizing: border-box; background: var(--bg-default); border-radius: var(--radius-28) var(--radius-28) 0 0; box-shadow:  var(--shadow-up); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
 .nav-item { height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--space-4); font-size: var(--font-12); line-height: 1.2; letter-spacing: .2px; color: var(--text-primary); white-space: nowrap; }
 .nav-icon { width: 27px; height: 27px; }
 .nav-icon img, .nav-icon-center img { width: 100%; height: 100%; }
@@ -224,8 +225,8 @@ img { display: block; }
 .nav-item.selected .nav-icon img { filter: none; }
 .nav-item.nav-locked { opacity: .38; }
 .nav-item.nav-locked .nav-icon-center { background: var(--bg-disabled-hover); box-shadow: none; }
-.nav-center { position: relative; top: -36px; height: 82px; gap: var(--space-10); }
-.nav-icon-center { width: 56px; height: 56px; padding: var(--space-16); box-sizing: border-box; border-radius: 50%; background: var(--green-soft); box-shadow:  var(--shadow-brand); }
+.nav-center { position: relative; top: -42px; height: 88px; gap: var(--space-10); }
+.nav-icon-center { width: 62px; height: 62px; padding: var(--space-18); box-sizing: border-box; border-radius: 50%; background: var(--green-soft); box-shadow:  var(--shadow-brand); }
 .nav-center.selected .nav-icon-center { background: var(--bg-brand); }
 
 .booking-card { margin: 0 var(--space-26); border-radius: var(--radius-16); overflow: hidden; border: var(--border-width-thin) solid var(--border-default); background: var(--bg-subtle); box-shadow:  var(--shadow-sm); }
@@ -252,7 +253,7 @@ img { display: block; }
 .detail-button { border: var(--border-width-thin) solid var(--border-default); border-radius: var(--radius-10); padding: var(--space-8) var(--space-10) var(--space-8) var(--space-12); display: flex; align-items: center; gap: var(--space-4); font-family: "Pretendard:Bold"; font-size: var(--font-12); }
 
 .form-page { padding: 0 max(var(--space-28), calc(var(--safe-right) + var(--space-16))) max(var(--space-36), calc(var(--safe-bottom) + var(--space-20))) max(var(--space-28), calc(var(--safe-left) + var(--space-16))); box-sizing: border-box; }
-.form-head { position: sticky; z-index: 25; top: 0; height: calc(56px + var(--head-top)); display: flex; align-items: center; padding-top: var(--head-top); gap: var(--space-4); box-sizing: border-box; background: rgb(255 255 255 / .96); backdrop-filter: blur(12px); }
+.form-head { position: sticky; z-index: 25; top: 0; height: calc(var(--subhead-h) + var(--head-top)); display: flex; align-items: center; padding-top: var(--head-top); gap: var(--space-4); box-sizing: border-box; background: rgb(255 255 255 / .96); backdrop-filter: blur(12px); }
 .back { width: 44px; height: 44px; display: grid; place-items: center; font-size: var(--font-32); line-height: 1; color: var(--text-secondary); margin-left: -8px; }
 .back img { width: 24px; height: 24px; }
 .chevron { width: 16px; height: 16px; flex: 0 0 auto; }
@@ -510,7 +511,7 @@ img { display: block; }
 .empty-card { margin: 0 var(--space-26); padding: var(--space-20); border-radius: var(--radius-14); border: var(--border-width-thin) dashed var(--gray-250); color: var(--text-tertiary); text-align: center; font-size: var(--font-13); }
 
 .flow-screen { padding: 0 max(var(--space-24), calc(var(--safe-right) + var(--space-16))) max(120px, calc(var(--safe-bottom) + 96px)) max(var(--space-24), calc(var(--safe-left) + var(--space-16))); box-sizing: border-box; }
-.flow-head { height: calc(60px + var(--head-top)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; padding-top: var(--head-top); gap: var(--space-14); box-sizing: border-box; }
+.flow-head { height: calc(max(60px, var(--subhead-h)) + var(--head-top)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; padding-top: var(--head-top); gap: var(--space-14); box-sizing: border-box; }
 .progress { height: 4px; border-radius: var(--radius-4); background: var(--line); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--bg-brand); border-radius: inherit; transition: width .3s ease; }
 .flow-head > span { color: var(--text-tertiary); font-size: var(--font-12); }
@@ -680,12 +681,12 @@ img { display: block; }
 .date-skip-confirm:active { background: var(--bg-subtle); }
 
 .chat-screen { background: var(--bg-subtle); }
-.chat-header { position: sticky; z-index: 25; top: 0; height: calc(56px + var(--head-top)); padding: var(--head-top) max(var(--space-16), calc(var(--safe-right) + var(--space-10))) 0 max(var(--space-16), calc(var(--safe-left) + var(--space-10))); box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; background: rgb(255 255 255 / .96); border-bottom: var(--border-width-thin) solid var(--border-default); backdrop-filter: blur(12px); }
+.chat-header { position: sticky; z-index: 25; top: 0; height: calc(var(--subhead-h) + var(--head-top)); padding: var(--head-top) max(var(--space-16), calc(var(--safe-right) + var(--space-10))) 0 max(var(--space-16), calc(var(--safe-left) + var(--space-10))); box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; background: rgb(255 255 255 / .96); border-bottom: var(--border-width-thin) solid var(--border-default); backdrop-filter: blur(12px); }
 .chat-header > div:nth-child(2) { text-align: center; }
 .chat-header-title { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .chat-header-title strong { font-family: "Pretendard:Bold"; font-size: var(--font-16); }
 .chat-header-title span { color: var(--text-tertiary); font-size: var(--font-10); }
-.chat-content { padding: var(--space-20) var(--space-16) max(112px, calc(var(--safe-bottom) + 78px)); }
+.chat-content { padding: var(--space-20) var(--space-16) max(112px, calc(var(--safe-bottom) + 96px)); }
 .chat-start-label, .chat-restart-label { width: fit-content; margin: 0 auto var(--space-28); padding: var(--space-4) var(--space-8); border-radius: var(--radius-full); background: var(--bg-brand-subtle); color: var(--text-secondary); font-size: var(--font-10); }
 .chat-bot-row { display: flex; align-items: center; gap: var(--space-8); margin: 0 var(--space-4) var(--space-8); }
 .chat-avatar { width: 36px; height: 36px; box-sizing: border-box; border-radius: var(--radius-12); background: var(--bg-brand-subtle); overflow: hidden; box-shadow:  var(--shadow-sm); }
@@ -750,7 +751,6 @@ img { display: block; }
 .logout { width: fit-content; margin: var(--space-24) auto; color: var(--text-tertiary); text-decoration: underline; font-size: var(--font-13); }
 .personal-page-content { padding-bottom: max(var(--space-36), calc(var(--safe-bottom) + var(--space-24))); }
 .form-page:has(.personal-page-content) .form-head { justify-content: flex-start; }
-.form-page:has(.personal-page-content) .form-title { position: absolute; left: 50%; margin: 0; padding-bottom: var(--space-2); transform: translateX(-50%); font-size: var(--font-20); white-space: nowrap; }
 .personal-profile { padding: var(--space-36) 0 var(--space-40); display: flex; flex-direction: column; align-items: center; }
 .personal-avatar-wrap { position: relative; }
 .personal-profile .avatar { width: 82px; height: 82px; background: var(--bg-brand-subtle); color: var(--text-brand); font-size: var(--font-30); box-shadow: inset 0 0 0 1px var(--green-150); }
@@ -931,7 +931,7 @@ img { display: block; }
 .review-photo-help { margin-top: var(--space-8); color: var(--text-tertiary); font-size: var(--font-11); line-height: 1.5; }
 .save-toast { position: fixed; left: 50%; bottom: max(28px, calc(var(--safe-bottom) + 12px)); transform: translateX(-50%); padding: var(--space-12) var(--space-18); border-radius: var(--radius-full); background: var(--body); color: var(--text-on-brand); font-size: var(--font-12); white-space: nowrap; }
 .notifications-screen { background: var(--bg-subtle); }
-.notification-header { position: sticky; z-index: 25; top: 0; height: calc(56px + var(--head-top)); padding: var(--head-top) max(var(--space-16), calc(var(--safe-right) + var(--space-10))) 0 max(var(--space-16), calc(var(--safe-left) + var(--space-10))); box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; background: rgb(255 255 255 / .96); border-bottom: var(--border-width-thin) solid var(--border-subtle); backdrop-filter: blur(12px); }
+.notification-header { position: sticky; z-index: 25; top: 0; height: calc(var(--subhead-h) + var(--head-top)); padding: var(--head-top) max(var(--space-16), calc(var(--safe-right) + var(--space-10))) 0 max(var(--space-16), calc(var(--safe-left) + var(--space-10))); box-sizing: border-box; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; background: rgb(255 255 255 / .96); border-bottom: var(--border-width-thin) solid var(--border-subtle); backdrop-filter: blur(12px); }
 .notification-header > div:nth-child(2) { text-align: center; font-family: "Pretendard:Bold"; font-size: var(--font-17); }
 .notification-header > .action:last-child { color: var(--text-tertiary); font-size: var(--font-12); padding-left: var(--space-8); }
 .notification-controls { height: 48px; padding: 0 max(var(--space-18), calc(var(--safe-right) + var(--space-12))) 0 max(var(--space-18), calc(var(--safe-left) + var(--space-12))); display: flex; align-items: center; justify-content: space-between; background: var(--bg-default); color: var(--text-secondary); font-size: var(--font-12); }
@@ -961,7 +961,7 @@ img { display: block; }
 .detail-status span { padding: var(--space-4) var(--space-8); border-radius: var(--radius-full); background: var(--bg-brand); color: var(--text-on-brand); font-size: var(--font-11); }
 .detail-status strong { font-family: "Pretendard:Bold"; font-size: var(--font-20); }
 .detail-status small { color: var(--text-tertiary); }
-.reservation-detail-page { width: calc(100% + 18px); max-width: 538px; min-height: calc(100cqh - 56px - var(--head-top)); margin-inline: -9px; padding-bottom: max(var(--space-36), calc(var(--safe-bottom) + var(--space-24))); box-sizing: border-box; }
+.reservation-detail-page { width: calc(100% + 18px); max-width: 538px; min-height: calc(100cqh - var(--subhead-h) - var(--head-top)); margin-inline: -9px; padding-bottom: max(var(--space-36), calc(var(--safe-bottom) + var(--space-24))); box-sizing: border-box; }
 .reservation-detail-hero { padding: var(--space-28) 0 var(--space-32); text-align: center; display: flex; flex-direction: column; align-items: center; }
 .reservation-detail-hero > span { padding: var(--space-8) var(--space-16); border-radius: var(--radius-full); background: var(--cream); color: var(--text-brand); font-family: "Pretendard:Bold"; font-size: var(--font-13); }
 .reservation-detail-hero > strong { margin-top: var(--space-16); color: var(--text-primary); font-family: "Pretendard:Bold"; font-size: clamp(var(--font-20), 5.2cqw, var(--font-24)); line-height: 1.35; word-break: keep-all; text-wrap: balance; }
@@ -975,6 +975,8 @@ img { display: block; }
 .reservation-address-row span, .reservation-info-row > span, .reservation-payment-toggle > span { color: var(--text-tertiary); font-size: var(--font-13); }
 .reservation-address-row strong { color: var(--text-primary); font-family: "Pretendard:SemiBold"; font-size: var(--font-15); line-height: 1.45; word-break: keep-all; }
 .reservation-info-row { min-height: 54px; padding: var(--space-10) 0; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--space-18); border-bottom: var(--border-width-thin) solid var(--border-default); }
+.reservation-info-row > span { flex: none; white-space: nowrap; }
+.message, .terms-notice, .login-hero { word-break: keep-all; overflow-wrap: break-word; }
 .reservation-info-row > b { color: var(--text-primary); font-family: "Pretendard:SemiBold"; font-size: var(--font-14); line-height: 1.4; text-align: right; word-break: keep-all; }
 .reservation-payment-toggle { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: var(--space-16); }
 .reservation-payment-toggle > div { display: flex; align-items: center; gap: var(--space-6); }
@@ -1720,18 +1722,19 @@ html:not([data-mode="easy"]) [data-easy-only] { display: none !important; }
 html[data-mode="easy"] [data-standard-only] { display: none !important; }
 
 /* ── 반응형 프레임 (모바일 기준) ──
-   모든 기기에서 화면을 설계 폭 430px 로 그리고, user-layout.html head 스크립트가 배율(--frame-zoom)과 높이(--app-h)를 정한다.
-   - 휴대폰(폭 480px 미만): 기기 폭에 꽉 차게 확대·축소, 높이 = 기기 높이 ÷ 배율 → 어떤 기기든 지금 화면과 같은 비율
+   모든 기기에서 화면을 설계 폭(--frame-w: 휴대폰 일반 390 · 쉬운 360, PC 430)으로 그리고, user-layout.html head 스크립트가 배율(--frame-zoom)과 높이(--app-h)를 정한다.
+   - 휴대폰(폭 480px 미만): 기기 폭에 꽉 차게 확대·축소, 높이 = 화면 위 · 아래 끝까지 → 어떤 기기든 지금 화면과 같은 비율
    - PC·태블릿: 430 × 932 폰 프레임, 창이 작으면 비율을 유지한 채 축소
-   .app-shell 은 이름 있는 컨테이너(app)라 cqw = 4.3px, cqh = 프레임 높이의 1%. 높이에 따른 보정은 @container app (max-height: …) 로 쓴다.
+   .app-shell 은 이름 있는 컨테이너(app)라 cqw = 설계 폭의 1%, cqh = 프레임 높이의 1%. 높이에 따른 보정은 @container app (max-height: …) 로 쓴다.
    .app-shell 은 transform 으로 position: fixed 의 기준만 되고 스크롤하지 않는다. 스크롤은 안쪽 .screen 이 맡으므로
    하단 탭·바텀시트·하단 버튼이 스크롤과 상관없이 프레임 안에 고정된다. */
 :root { --app-h: 932px; }
 html, body { height: 100%; overflow: hidden; }
+html:has(.quote-screen) { overscroll-behavior-y: none; }   /* 견적 작성 중 아래로 당겨 새로고침되어 입력이 사라지는 것을 막는다 */
 body { display: grid; place-items: center; }
 .app-shell {
   container: app / size;
-  width: 430px; height: var(--app-h); min-height: 0; flex-shrink: 0;
+  width: var(--frame-w, 430px); height: var(--app-h); min-height: 0; flex-shrink: 0;
   zoom: var(--frame-zoom, 1);
   overflow: hidden;
   transform: translateZ(0);
@@ -1741,7 +1744,20 @@ body { display: grid; place-items: center; }
 .login-scene { height: var(--app-h); }
 .quote-success, .easy-quote-success { min-height: var(--app-h); }
 .terms-content { max-height: calc(var(--app-h) - 245px); }
-.reservation-detail-page { min-height: calc(var(--app-h) - 56px - var(--head-top)); }
+.reservation-detail-page { min-height: calc(var(--app-h) - var(--subhead-h) - var(--head-top)); }
+/* 휴대폰: 스크립트가 잰 높이(innerHeight)는 설치한 앱에서 화면 이동 직후 틀릴 때가 있어 하단 탭이 화면 밖으로 밀린다.
+   프레임을 화면 위 · 아래 끝에 직접 붙이고, 안쪽 높이는 프레임 높이(100cqh)를 따른다 */
+@media (max-width: 479.98px) {
+  :root { --subhead-h: 68px; }   /* 하단 탭 화면의 상단 줄(76px)과 높이 차이를 줄여 제목이 위로 튀지 않게 */
+  .app-shell { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
+  .app-shell > * { --app-h: 100cqh; }
+  .app-shell > .screen { height: 100%; }
+}
+/* 키보드가 열린 동안 (js/keyboard.js): 하단 탭 · 홈 버튼 자리 여백 없이 키보드 바로 위까지 쓴다 */
+html.kb-open { --safe-bottom: 0px; }
+html.kb-open .bottom-nav { display: none; }
+/* 설치한 앱(휴대폰): 홈 막대 자리와 흰색으로 이어져 넓어 보이므로 하단 탭 아래 여백을 줄인다. 브라우저는 그대로 */
+@media (max-width: 479.98px) and (display-mode: standalone) { .bottom-nav { height: calc(70px + max(4px, var(--safe-bottom))); } }
 @media (min-width: 480px) {
   :root { --head-top: 59px; }   /* 폰 모양 프레임의 상태바 자리 */
   html, body { background: var(--bg-muted); }

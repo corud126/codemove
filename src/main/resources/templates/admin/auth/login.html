@@ -7,7 +7,7 @@
 <body>
 <th:block th:fragment="content">
   <form id="loginForm" th:action="@{/admin/login}" method="post" th:with="err=${param.state != null and param.state[0] == 'error'}"
-        class="flex h-full flex-col px-6 pb-[calc(28px+var(--safe-bottom))] pt-[calc(96px+var(--safe-top))]">
+        class="flex min-h-full flex-col px-6 pb-[calc(28px+var(--safe-bottom))] pt-[calc(96px+var(--safe-top))]">
     <div class="flex items-center gap-2.5">
       <svg class="h-9 w-9" viewBox="0 0 132 130" aria-hidden="true">
         <path fill="#346538" d="M54 5a18 18 0 0 1 24 0l44 38a29 29 0 0 1 10 22v42a23 23 0 0 1-23 23H23A23 23 0 0 1 0 107V65a29 29 0 0 1 10-22L54 5Z"/>
@@ -39,7 +39,7 @@
       </p>
     </div>
 
-    <div class="mt-auto">
+    <div class="mt-auto pt-6">
       <button id="loginSubmit" type="submit" class="btn-primary" disabled>로그인</button>
       <p class="mt-4 text-center text-[14px] text-[#888]">비밀번호를 잊으셨다면 담당자에게 문의해 주세요.</p>
     </div>
