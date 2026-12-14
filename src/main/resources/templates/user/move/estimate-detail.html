@@ -72,7 +72,7 @@
           </div>
 
           <div class="ed-section-title">이사 정보</div>
-          <div class="reservation-info-card">
+          <div class="reservation-info-card" th:fragment="moveInfo">
             <div class="reservation-address-row">
               <i class="reservation-address-dot from"></i>
               <div><span>출발지</span><strong th:text="${q.from}">서울 강남구 테헤란로 123, 301호</strong></div>
@@ -81,13 +81,13 @@
               <i class="reservation-address-dot to"></i>
               <div><span>도착지</span><strong th:text="${q.to}">서울 서초구 서초대로 456, 804호</strong></div>
             </div>
-            <div class="reservation-info-row"><span>이사 일시</span><b th:text="${q.moveDateTime}">2026. 03. 18 (수) 오전 10:00</b></div>
+            <div class="reservation-info-row"><span>이사 일시</span><b><span class="nowrap" th:each="p : ${#strings.arraySplit(#strings.replace(q.moveDateTime, ') ', ')|'), '|')}" th:text="${p}">2026. 03. 18 (수) 오전 10:00</span></b></div>
             <div class="reservation-info-row"><span>이사 유형</span><b th:text="${q.typeLabel}">원룸 / 오피스텔 · 일반포장</b></div>
           </div>
         </div>
 
         <!--/* AI 분석 (G-E02, E05) */-->
-        <div class="ed-panel" data-panel="ai" th:hidden="${tab != 'ai'}">
+        <div class="ed-panel" th:fragment="aiPanel" data-panel="ai" th:hidden="${tab != 'ai'}">
           <div class="ed-ai-head">
             <div class="ed-ai-logo"><img alt="" th:src="@{/images/user/cd80e.svg}"></div>
             <div>

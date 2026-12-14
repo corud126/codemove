@@ -13,23 +13,33 @@
 
 <head th:fragment="head(title, links)">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <script>
-    // 반응형 프레임: 화면은 설계 폭 430px 로 그리고 기기에 맞게 배율(--frame-zoom)·높이(--app-h)를 정한다 (첫 렌더 전에 실행)
+    // 반응형 프레임: 화면은 설계 폭(--frame-w)으로 그리고 기기에 맞게 배율(--frame-zoom)·높이(--app-h)를 정한다 (첫 렌더 전에 실행)
     //  휴대폰(폭 480px 미만): 기기 폭에 꽉 차게, 높이는 CSS 가 화면 위 · 아래 끝에 직접 붙인다 (app.css)
     //  PC·태블릿: 430 × 932 프레임, 창이 작으면 비율 유지 축소
     (function () {
       const root = document.documentElement;
       // 아이폰: 입력칸을 누를 때 화면이 저절로 확대되는 것을 막는다 (두 손가락 확대는 그대로 된다)
       if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
+      // 휴대폰 설계 폭: 좁게 잡을수록 크게 보인다 (일반 390, 쉬운 모드 360). 모드는 js/user/app.js 와 같은 순서로 읽는다
+      function easy() {
+        if (root.dataset.mode) return root.dataset.mode === 'easy';
+        const asked = new URLSearchParams(location.search).get('mode');
+        if (asked === 'easy' || asked === 'standard') return asked === 'easy';
+        try { return localStorage.getItem('codemove.mode') === 'easy'; } catch (_) { return false; }
+      }
       function fit() {
         const phone = innerWidth < 480;
-        const zoom = phone ? innerWidth / 430 : Math.min(1, (innerHeight - 48) / 932, (innerWidth - 32) / 430);
+        const width = phone ? (easy() ? 360 : 390) : 430;
+        root.style.setProperty('--frame-w', width + 'px');
+        const zoom = phone ? innerWidth / width : Math.min(1, (innerHeight - 48) / 932, (innerWidth - 32) / 430);
         root.style.setProperty('--frame-zoom', zoom.toFixed(4));
         root.style.setProperty('--app-h', (phone ? innerHeight / zoom : 932).toFixed(2) + 'px');
       }
       fit();
       addEventListener('resize', fit);
+      document.addEventListener('codemove:mode', fit);
       addEventListener('load', fit);
       addEventListener('pageshow', fit);   // 설치한 앱은 화면 이동 직후 크기를 잘못 알려 줄 때가 있어 다시 맞춘다
     })();
@@ -135,6 +145,7 @@
 <th:block th:fragment="scripts">
   <script th:src="@{/js/nav.js}"></script>
   <script th:src="@{/js/user/app.js}"></script>
+  <script th:src="@{/js/keyboard.js}"></script>
   <script th:src="@{/js/push.js}" data-role="member"></script>
 </th:block>
 

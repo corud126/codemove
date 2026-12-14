@@ -198,7 +198,7 @@ input.field::placeholder { color: var(--text-disabled); }
 .notifications-screen { background: var(--bg-default); }
 .notification-header { border-bottom: 0; }
 .notification-read-all { padding: var(--space-8) 0 var(--space-8) var(--space-8); color: var(--text-tertiary); font-size: var(--font-13); cursor: pointer; }
-.notification-tabs { position: sticky; z-index: 24; top: calc(56px + var(--head-top)); height: 58px; padding: var(--space-8) var(--space-20) 0; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-default); border-bottom: var(--border-width-thin) solid var(--border-subtle); }
+.notification-tabs { position: sticky; z-index: 24; top: calc(var(--subhead-h) + var(--head-top)); height: 58px; padding: var(--space-8) var(--space-20) 0; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg-default); border-bottom: var(--border-width-thin) solid var(--border-subtle); }
 .notification-tabs button { position: relative; color: var(--text-tertiary); font-size: var(--font-15); cursor: pointer; }
 .notification-tabs button.active { color: var(--text-brand); font-family: "Pretendard:Bold"; }
 .notification-tabs button.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--bg-brand); }

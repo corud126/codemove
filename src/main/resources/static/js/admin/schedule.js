@@ -204,7 +204,7 @@
       return head + `<div class="mt-3 overflow-hidden rounded-[20px] bg-white shadow-[0_2px_12px_rgba(26,26,26,.05)]">${list.map((r) => {
         const past = done(r), isNext = r === next; // 다음 이사 = 초록 시간 + 오른쪽 '2시간 후' (바탕·꼬리표 없이, 유형 칩과 겹치지 않게)
         return `<button type="button" data-record="${r.id}" class="flex w-full items-center gap-4 border-b border-[#eef0ee] px-5 py-4 text-left last:border-none hover:bg-[#f7f8f6] ${past ? 'opacity-45' : ''}">
-          <b class="w-12 shrink-0 text-[17px] font-bold tabular-nums ${isNext ? 'text-[#346538]' : 'text-[#1a1a1a]'}">${r.time || '-'}</b>
+          <b class="w-[52px] shrink-0 whitespace-nowrap text-[17px] font-bold tabular-nums ${isNext ? 'text-[#346538]' : 'text-[#1a1a1a]'}">${r.time || '-'}</b>
           <span class="min-w-0 flex-1">
             <span class="flex items-center gap-2"><b class="truncate text-[16px] font-semibold text-[#292929]">${esc(r.name)}</b>${serviceChip(r.service)}
               </span>

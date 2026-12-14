@@ -79,7 +79,7 @@ public class MoveController {
 		return "user/move/index";
 	}
 
-	/** 견적 상세: ?tab=quote|ai, ?doc=open. 검토 중(01) 견적은 금액·견적서를 보여주지 않으므로 내 이사로 돌려보낸다 */
+	/** 견적 상세: ?tab=quote|ai, ?doc=open. 검토 중(01) 견적은 금액·견적서 없이 요청한 내용만 보여준다 */
 	@GetMapping("/estimates/{id}")
 	public String estimateDetail(@PathVariable Long id, HttpSession session, Model model) {
 		LoginMember member = (LoginMember) session.getAttribute(HomeController.LOGIN_KEY);
@@ -88,7 +88,8 @@ public class MoveController {
 			return "redirect:/move?tab=estimate";
 		}
 		if (QuoteService.REVIEW.equals(detail.quote().getStatus())) {
-			return "redirect:/move?tab=estimate";
+			model.addAttribute("myQuote", quoteService.myQuoteView(detail, null));
+			return "user/move/estimate-review";
 		}
 		model.addAttribute("myQuote", quoteService.myQuoteView(detail, confirmedAt(detail.quote())));
 		SheetView sheet = quoteService.sheetView(detail);

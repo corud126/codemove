@@ -81,8 +81,10 @@ class UserQuoteFlowTest {
 
 		mvc.perform(get("/move").param("tab", "estimate").session(user))
 				.andExpect(status().isOk()).andExpect(content().string(containsString("견적 요청을 검토하고 있어요")));
-		// 검토 중에는 견적 상세를 열 수 없다
-		mvc.perform(get("/estimates/" + id).session(user)).andExpect(redirectedUrl("/move?tab=estimate"));
+		// 검토 중에는 요청 내용만 보이고 견적서(금액)는 보이지 않는다
+		mvc.perform(get("/estimates/" + id).session(user)).andExpect(status().isOk())
+				.andExpect(content().string(containsString("견적 요청을 검토하고 있어요")))
+				.andExpect(content().string(org.hamcrest.Matchers.not(containsString("견적서 원본"))));
 
 		approve(id);
 		String quoteNo = jdbc.queryForObject("SELECT QUOTE_NO FROM TBL_QUOTE WHERE QUOTE_ID = ?", String.class, id);
