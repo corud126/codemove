@@ -19,6 +19,11 @@
       <button type="button" class="active" role="tab" aria-selected="true" data-noti-tab="all">전체</button>
       <button type="button" role="tab" aria-selected="false" data-noti-tab="move">내 이사</button>
     </div>
+    <!--/* 이 기기에서 휴대폰 알림 켜기 (js/push.js). 켤 수 없는 브라우저에서는 보이지 않음 */-->
+    <div class="notification-push" id="pushRow" hidden>
+      <span id="pushLabel">휴대폰 알림</span>
+      <button type="button" class="notification-switch" id="pushSwitch" role="switch" aria-checked="false" aria-labelledby="pushLabel"><i></i></button>
+    </div>
     <!--/* 목록: notifications (NotificationViews.UserItem, 최근 순). 모델이 없으면(미리보기 /dev) 예시 UserItem.SAMPLE
          행 클릭 = POST /notifications/{id}/read 후 LINK_URL 이동 · 모두 읽음 = POST /notifications/read-all */-->
     <div class="notification-feed" id="notificationFeed"

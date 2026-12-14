@@ -291,13 +291,28 @@
   const saveSettings = (undo) => save('/admin/notifications/settings', {
     enabled: on('enabled'), quiet: on('quiet'), quietStart: quietRows[0].dataset.value, quietEnd: quietRows[1].dataset.value, sms: on('sms'),
   }, undo);
+  // 알림 받기: 계정 설정(PUSH_ENABLED) + 이 기기의 웹 푸시 구독 (push.js). 켤 수 없는 브라우저면 계정 설정만 바뀐다
+  const push = window.CodemovePush;
+  const pushReady = live && push ? push.ready() : Promise.resolve(false);
+  pushReady.then(async (ok) => { if (ok && on('push')) sw('push').setAttribute('aria-pressed', String(await push.isOn())); });
+  const togglePush = async (b, enabled, undo) => {
+    b.disabled = true;
+    try {
+      if (await pushReady) await (enabled ? push.enable() : push.disable());
+      await save('/admin/notifications/push', { enabled }, undo);
+    } catch (e) {
+      undo();
+      if (window.AdminToast) window.AdminToast.show({ title: '알림 받기', message: e.message });
+    }
+    b.disabled = false;
+  };
   $$('[data-switch]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled) return;
     const before = on(b.dataset.switch);
     b.setAttribute('aria-pressed', String(!before));
     sync();
     const undo = () => b.setAttribute('aria-pressed', String(before));
-    if (b.dataset.switch === 'push') save('/admin/notifications/push', { enabled: !before }, undo);
+    if (b.dataset.switch === 'push') togglePush(b, !before, undo);
     else saveSettings(undo);
   }));
 

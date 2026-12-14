@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.codemove.notification.PushSubscriptionMapper">
+
+	<resultMap id="subscription" type="com.codemove.notification.PushSubscription">
+		<constructor>
+			<arg column="ENDPOINT" javaType="string"/>
+			<arg column="P256DH" javaType="string"/>
+			<arg column="AUTH_KEY" javaType="string"/>
+		</constructor>
+	</resultMap>
+
+	<insert id="insert">
+		INSERT INTO TBL_PUSH_SUBSCRIPTION (SUBSCRIPTION_ID, RECEIVER_TYPE, MEMBER_ID, ADMIN_ID, ENDPOINT, P256DH, AUTH_KEY)
+		VALUES (SEQ_PUSH_SUBSCRIPTION.NEXTVAL, #{receiverType},
+		        <choose><when test="receiverType == '01'.toString()">#{ownerId}, NULL</when><otherwise>NULL, #{ownerId}</otherwise></choose>,
+		        #{s.endpoint}, #{s.p256dh}, #{s.authKey})
+	</insert>
+
+	<delete id="delete">
+		DELETE FROM TBL_PUSH_SUBSCRIPTION WHERE ENDPOINT = #{endpoint} AND RECEIVER_TYPE = #{receiverType}
+	</delete>
+
+	<delete id="deleteEndpoint">
+		DELETE FROM TBL_PUSH_SUBSCRIPTION WHERE ENDPOINT = #{endpoint}
+	</delete>
+
+	<delete id="deleteByMember">
+		DELETE FROM TBL_PUSH_SUBSCRIPTION WHERE MEMBER_ID = #{memberId}
+	</delete>
+
+	<select id="selectByMember" resultMap="subscription">
+		SELECT S.ENDPOINT, S.P256DH, S.AUTH_KEY
+		  FROM TBL_PUSH_SUBSCRIPTION S
+		  JOIN TBL_MEMBER M ON M.MEMBER_ID = S.MEMBER_ID
+		 WHERE S.RECEIVER_TYPE = '01'
+		   AND S.MEMBER_ID = #{memberId}
+		   AND M.IS_ACTIVE = 'Y'
+	</select>
+
+	<select id="selectForAdmins" resultMap="subscription">
+		SELECT S.ENDPOINT, S.P256DH, S.AUTH_KEY
+		  FROM TBL_PUSH_SUBSCRIPTION S
+		  JOIN TBL_ADMIN A ON A.ADMIN_ID = S.ADMIN_ID
+		 WHERE S.RECEIVER_TYPE = '02'
+		   AND A.IS_ACTIVE = 'Y'
+		   AND A.PUSH_ENABLED = 'Y'
+	</select>
+</mapper>

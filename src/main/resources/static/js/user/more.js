@@ -81,6 +81,21 @@
     setInterval(draw, 1000);
   });
 
+  /* ---------- 안내 토스트 (다른 화면의 저장 토스트와 같은 모양) ---------- */
+  const toast = (message) => {
+    let el = $('.save-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'save-toast';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.hidden = false;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(() => { el.hidden = true; }, 2600);
+  };
+
   /* ---------- 알림: 탭(전체·내 이사), 읽음 처리, 모두 읽음 ---------- */
   const notiFeed = $('#notificationFeed');
   if (notiFeed) {
@@ -124,6 +139,27 @@
     });
     const initial = new URLSearchParams(location.search).get('tab');
     if (initial === 'move') showTab(initial);
+
+    // 휴대폰 알림: 이 기기에서 켜기 · 끄기 (push.js)
+    const push = window.CodemovePush;
+    const pushSwitch = $('#pushSwitch');
+    const setPush = (on) => pushSwitch.setAttribute('aria-checked', String(on));
+    if (push) push.ready().then(async (ok) => {
+      if (!ok) return;
+      setPush(await push.isOn());
+      $('#pushRow').hidden = false;
+    });
+    pushSwitch.addEventListener('click', async () => {
+      const on = pushSwitch.getAttribute('aria-checked') === 'true';
+      pushSwitch.disabled = true;
+      try {
+        await (on ? push.disable() : push.enable());
+        setPush(!on);
+      } catch (e) {
+        toast(e.message);
+      }
+      pushSwitch.disabled = false;
+    });
   }
 
   /* ---------- 내 정보 수정: 휴대폰 번호 변경 ---------- */
@@ -327,21 +363,6 @@
       input.value = '';
     });
     editor.addEventListener('input', renderCount);
-
-    // 등록 실패 안내 (다른 화면의 저장 토스트와 같은 모양)
-    const toast = (message) => {
-      let el = $('.save-toast');
-      if (!el) {
-        el = document.createElement('div');
-        el.className = 'save-toast';
-        el.setAttribute('role', 'status');
-        document.body.appendChild(el);
-      }
-      el.textContent = message;
-      el.hidden = false;
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => { el.hidden = true; }, 2200);
-    };
 
     reviewForm.addEventListener('submit', async (e) => {
       e.preventDefault();

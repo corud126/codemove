@@ -11,6 +11,7 @@ import com.codemove.domain.Member;
 import com.codemove.domain.Social;
 import com.codemove.notification.NotificationDetail;
 import com.codemove.notification.NotificationService;
+import com.codemove.notification.WebPushService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -20,6 +21,7 @@ public class MemberService {
 
 	private final MemberMapper memberMapper;
 	private final NotificationService notificationService;
+	private final WebPushService webPush;
 
 	/** 휴대폰 번호를 010-0000-0000 형식으로 맞춘다. 휴대폰 번호(01X + 10~11자리)가 아니면 null */
 	public static String normalizePhone(String raw) {
@@ -93,6 +95,7 @@ public class MemberService {
 	public void withdraw(Long memberId) {
 		memberMapper.deleteSocials(memberId);
 		memberMapper.withdrawMember(memberId);
+		webPush.forgetMember(memberId);
 	}
 
 	/**

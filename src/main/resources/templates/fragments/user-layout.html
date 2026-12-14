@@ -30,6 +30,9 @@
       addEventListener('resize', fit);
     })();
   </script>
+  <link rel="manifest" th:href="@{/manifest.json}">
+  <link rel="icon" type="image/png" th:href="@{/images/app/icon-192.png}">
+  <link rel="apple-touch-icon" th:href="@{/images/app/icon-192.png}">
   <title th:text="${title} + ' | 명품익스프레스'">명품익스프레스</title>
   <link rel="stylesheet" th:href="@{/css/tokens.css}">
   <link rel="stylesheet" th:href="@{/css/user/app.css}">
@@ -128,6 +131,7 @@
 <th:block th:fragment="scripts">
   <script th:src="@{/js/nav.js}"></script>
   <script th:src="@{/js/user/app.js}"></script>
+  <script th:src="@{/js/push.js}" data-role="member"></script>
 </th:block>
 
 </body>
