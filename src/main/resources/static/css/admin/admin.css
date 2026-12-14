@@ -35,6 +35,8 @@ button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid
 }
 /* 줄바꿈은 단어 단위로 (사용자 앱과 같음) — 주소 · 링크처럼 긴 글자만 중간에서 끊는다 */
 #adminFrame { word-break: keep-all; overflow-wrap: break-word; }
+/* 화면 정리(탭 · 페이지 나누기 · 건수)가 끝나기 전의 본문은 숨긴다 — 끝나면 admin-layout 이 html.is-ready 를 붙인다 */
+html:not(.is-ready) #adminFrame [data-page-body] { visibility: hidden; }
 /* 휴대폰: 화면 위 · 아래 끝에 직접 붙인다 (사용자 앱 app.css 와 같은 이유) */
 @media (max-width: 479.98px) {
   #adminFrame { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
