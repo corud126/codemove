@@ -300,3 +300,7 @@ input.field::placeholder { color: var(--text-disabled); }
 .easy-mode .my-review { padding-top: var(--space-18); }
 .easy-mode .my-review-copy { margin-top: var(--space-6); }
 .save-toast { padding: var(--space-10) var(--space-18); }
+
+/* 키보드가 열린 동안(js/keyboard.js)에는 등록 버튼이 입력칸을 덮지 않게 내용 맨 아래로 내린다 */
+html.kb-open .rv-submit-bar { position: static; margin-top: var(--space-24); padding: 0; }
+html.kb-open .review-new-page { padding-bottom: var(--space-24); }

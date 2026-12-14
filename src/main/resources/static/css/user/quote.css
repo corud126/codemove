@@ -446,3 +446,8 @@
 .q-analysis .q-eta b { font-family: "Pretendard:Bold"; color: var(--blue-700); }
 .q-analysis .q-eta span { margin: 0; font-size: var(--font-14); color: var(--text-secondary); }
 .q-analysis .q-eta span::before { content: "·"; margin-right: var(--space-6); color: var(--text-tertiary); }
+
+/* 키보드가 열린 동안(js/keyboard.js)에는 '다음' 버튼이 주소 입력칸을 덮지 않게 내용 맨 아래로 내린다 */
+html.kb-open .quote-screen.flow-screen { padding-bottom: var(--space-24); }
+html.kb-open .quote-screen.flow-screen::after { display: none; }
+html.kb-open .quote-screen .flow-next { position: static; width: 100%; margin-top: var(--space-28); }

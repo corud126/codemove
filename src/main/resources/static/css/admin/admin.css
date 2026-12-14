@@ -39,11 +39,19 @@ button:focus-visible, a:focus-visible { outline: var(--border-width-thick) solid
 @media (max-width: 479.98px) {
   #adminFrame { position: fixed; top: 0; bottom: 0; left: 0; height: auto; }
 }
-/* 설치한 앱(휴대폰)만 하단 탭 아래 여백을 줄인다 (사용자 앱 app.css 와 같은 이유) */
-@media (max-width: 479.98px) and (display-mode: standalone) { #adminFrame { --nav-h: 76px !important; } }
+/* 휴대폰: 홈 막대 자리와 흰색으로 이어져 넓어 보이므로 하단 탭 아래 여백을 고객 앱(설치)과 같게 줄인다 — 브라우저 · 설치한 앱 모두 */
+@media (max-width: 479.98px) { #adminFrame { --nav-h: 75px !important; } }
 /* 키보드가 열린 동안 (js/keyboard.js): 하단 탭 · 홈 버튼 자리 여백 없이 키보드 바로 위까지 쓴다 */
 html.kb-open #adminFrame { --nav-h: 0px !important; --safe-bottom: 0px; }
 html.kb-open #adminFrame .admin-nav { display: none; }
+/* 아래에 붙어 있던 버튼은 입력칸을 덮지 않게 내용 맨 아래로 내린다 */
+html.kb-open #adminFrame .sticky.mt-auto { position: static; }
+/* 채팅 주제 · 첫 화면 편집: 떠 있는 저장 버튼은 키보드를 닫으면 다시 나온다 */
+html.kb-open #adminFrame .absolute.bottom-0:has(> [data-save]) { display: none; }
+/* 검색창을 위로 올릴 때(js/keyboard.js) 위에 남길 간격 */
+#adminFrame :has(> input[type=search]) { scroll-margin-top: 10px; }
+/* 견적서 등록: 입력칸을 누르면 위에 붙은 진행 막대(80px) 아래에 보이게 한다 */
+#regFlow :is(input, textarea) { scroll-margin: 130px 0 24px; }
 /* 견적 등록 · 수정: 하단 버튼이 이미 --nav 만큼 띄워져 있어 스크롤 영역의 안전 영역 여백을 또 더하지 않는다 */
 #adminFrame .overflow-y-auto:is(:has(> #regFlow), :has(> #estimateEdit)) { padding-bottom: 0; }
 /* 하단 탭을 숨기는 화면(채팅방): 본문에 data-hide-nav — --nav-h 는 #adminFrame 인라인 값이라 !important */

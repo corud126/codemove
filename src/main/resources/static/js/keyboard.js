@@ -36,6 +36,8 @@
     // 대화가 짧아 스크롤이 없던 채팅방도 마지막 말이 입력창 위에 보이게 한다
     if (opening) frame.querySelectorAll('.chat-screen, [data-messages-area]').forEach((el) => { if (!atEnd.has(el)) bottomed.push(el); });
     root.classList.toggle('kb-open', open);
+    // 관리자 목록 검색: 검색창을 위로 올려 키보드 위에 결과가 보이게 한다
+    if (opening && document.activeElement.matches('#adminFrame input[type=search]')) setTimeout(() => document.activeElement.parentElement.scrollIntoView({ block: 'start' }), 150);
     if (open && covered > KEYBOARD) {
       const zoom = parseFloat(getComputedStyle(root).getPropertyValue('--frame-zoom')) || 1;
       frame.style.top = `${vv.offsetTop / zoom}px`;
